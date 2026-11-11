@@ -130,34 +130,27 @@ sudo nmcli con up direct
 
 ## 4. 现场：完全离线，连 sshd 都没装
 
-Ubuntu **桌面版默认不装 openssh-server**，这是最容易卡住的点——`apt install` 又要网。解法：U 盘离线包。
+Ubuntu **桌面版默认不装 openssh-server**，这是最容易卡住的点——`apt install` 又要网。
 
-### 4.1 出发前在任意 Ubuntu 上做（一次性，5 分钟）
+两条路，**优先第一条**：
+
+### 4.1 推荐：U 盘静态二进制（见 §6.5 详解）
+
+```python
+python build_kit.py --out E:/ta2kit        # 在任意有网的电脑上构建
+```
+
+插上 U 盘，目标机上 `sudo bash autorun.sh`。不需要 `.deb`，不需要 sshd，不需要 apt。适用于 Ubuntu / Debian / 麒麟 / CentOS 任意版本。
+
+### 4.2 备选：离线 `.deb`（目标机坚持要用 22 端口原生 sshd 时）
 
 ```bash
-./prep_usb.sh /media/usb/ta2kit          # 24.04 默认；22.04 加 --release 22.04
+./prep_usb.sh /media/usb/ta2kit          # 需在一台与目标机同版本、有网的 Ubuntu 上跑
 ```
 
-产出目录结构：
+产出 `debs/` 全套依赖 + `join.sh`。在目标机上 `sudo ./join.sh --hostname ta2-node1`，会 dpkg 装 sshd、写公钥、配防火墙。
 
-```
-ta2kit/
-├── join.sh                 # 目标机一键引导
-├── debs/                   # openssh-server 及全部依赖 .deb
-├── bin/tailscale           # 静态二进制（amd64 + arm64）
-├── bin/tailscaled
-├── keys/authorized_keys    # 你的公钥
-└── README.txt              # 插上就能照着做
-```
-
-### 4.2 现场在目标机上
-
-```bash
-cd /media/$USER/ta2kit
-sudo ./join.sh --hostname ta2-node1
-```
-
-`join.sh` 会做：装 sshd（离线 dpkg）→ 写 authorized_keys → 配防火墙 → 装 tailscale（离线解包 + systemd）→ 打印所有可用 IP。
+> `.deb` 的坑：**版本必须与目标机一致**（22.04 的包在 24.04 上装不上），且依赖链断一环就失败。所以它是备选，不是主方案。
 
 ---
 
@@ -217,6 +210,41 @@ Tailscale：`winget install -e --id tailscale.tailscale`，然后 `tailscale up 
 | Tailscale 连不上 | 场馆封 UDP 41641 | 它自动回落到 443（DERP），确认能访问 `controlplane.tailscale.com` |
 | 机器休眠断连 | 桌面版默认挂起 | `sudo systemctl mask sleep.target suspend.target hibernate.target` |
 | IP 每天变 | DHCP 租约 | 固定用 Tailscale 名，别记 IP |
+
+---
+
+## 6.5 U 盘形态：能"自动"到什么程度
+
+先说清楚边界——**Linux 不会自动执行 U 盘里的脚本**（安全设计如此）。所以"插上就跑完"在纯软件层面做不到，除非目标机事先有 udev 规则。
+
+| 形态 | 插上自动跑 | 需要什么 | 判断 |
+|---|---|---|---|
+| **普通 U 盘 + 一行命令** | 否 | 一次 `sudo` | ✅ **推荐**，性价比最高 |
+| udev 规则自动执行 | 是 | 目标机已有 root（先有鸡才有蛋） | 只适合自己长期持有的机器 |
+| 树莓派 Zero USB gadget | 是（插上出现一块网卡） | 额外硬件 + 预烧镜像 | 真想要可以做，48h 前不值得 |
+| BadUSB 键盘模拟 | 是 | 专用硬件 | 别碰，大概率触发安全软件告警 |
+
+推荐形态已经做出来了，三个脚本：
+
+```bash
+# ① 在一台有网的电脑上构建 U 盘（Windows/macOS/Linux 均可，需要 Python 3.9+）
+python build_kit.py --out E:/ta2kit               # 只 amd64，约 75 MB
+python build_kit.py --out E:/ta2kit --arch both   # amd64 + arm64，约 144 MB
+
+# ② 拷到 U 盘，插到目标机上，跑一行
+cd /media/$USER/*/ta2kit && sudo bash autorun.sh --authkey tskey-auth-XXXX
+
+# ③ 跑完终端直接打印可用地址
+ssh ta2-node1
+```
+
+`autorun.sh` 做的事：识别架构 → 从 U 盘装 Tailscale 静态二进制（**免 apt、免依赖、跨发行版**）→ 建 systemd 服务 → `tailscale up --ssh` → 若有 sshd 就顺手启动并写公钥 → 禁休眠 → 打印 LAN/TS 地址 → 往 U 盘写一份 `RECEIPT.txt` 回执（事后可查这台机器当时叫什么、IP 多少）。
+
+**为什么用静态二进制而不是 `.deb`**：`.deb` 跟发行版版本强绑定（22.04 的包在 24.04 上装不上），而且依赖链一断就废。Tailscale 官方静态包是 self-contained 的 ELF，Ubuntu / Debian / 麒麟 / CentOS 同一个文件都能跑。
+
+**为什么可以不装 sshd**：`tailscale up --ssh` 用的是 Tailscale 内置 SSH 服务，走 tailnet 身份认证。Ubuntu 桌面版默认没有 sshd，这一步直接绕过最大的坑。
+
+**安全提醒**：authkey **不要**写进 U 盘。U 盘会丢，key 等于 tailnet 的钥匙。用的时候命令行传，或者在 Tailscale 后台设成 reusable + pre-authorized + 带 tag + 有效期到活动结束。
 
 ---
 
