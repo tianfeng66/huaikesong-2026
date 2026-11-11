@@ -21,6 +21,7 @@
 
 - [robot_ta2.md](robot_ta2.md) — 灵御 TA2 技术档案：三版本规格对照、ROS 2 接口清单、关节限位、坐标系约定、夹爪力控映射、视觉链路、数据/训练工具链、bring-up 验收清单、8 条坑位
 - [ta2_cases.md](ta2_cases.md) — 背景调查 · 案例库：功能应用 / 模型训练 / 数据采集 / 模型本体 / 官方基础五档，含全部仓库链接、URDF 下载、仿真器用法、48h 执行表
+- [scripts/onboard/](scripts/onboard/README.md) — 现场接入手册：陌生 Linux 最快变成可 SSH 的 Agent 节点（Tailscale / 内网直连 / 离线 U 盘三套方案 + 三个脚本）
 
 ## 成员分工
 
