@@ -31,6 +31,18 @@
 
 灵御 TA2 的硬件规格、ROS 2 接口、坐标系与限位、数据链路、易错点，全部整理在 **[robot_ta2.md](robot_ta2.md)**。报名前建议先看一遍 §10（对赛题的战术含义）。
 
+## 同步到 GitHub（异地实时查看）
+
+```bash
+python scripts/sync.py                 # 拉取 → 分批提交 → 推送（默认每批 5 个文件）
+python scripts/sync.py -n 3            # 每批 3 个文件，提交粒度更细
+python scripts/sync.py -m "赛前资料"   # 自定义提交信息前缀
+python scripts/sync.py --watch         # 常驻，每 120 秒自动同步一次
+python scripts/sync.py --dry-run       # 只看会做什么，不改仓库
+```
+
+其他设备上直接 `git pull` 即可看到最新内容。脚本会自动 fetch、落后就 rebase、push 被拒时重试一次；遇到冲突会中止并回退到同步前状态，不覆盖本地工作。
+
 ## 加入能得到什么
 
 - 灵御 TA2 双臂真机 + 主办方算力，Docker 环境开箱即用，不用从零配
