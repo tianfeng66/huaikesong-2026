@@ -224,6 +224,8 @@ Tailscale：`winget install -e --id tailscale.tailscale`，然后 `tailscale up 
 | 树莓派 Zero USB gadget | 是（插上出现一块网卡） | 额外硬件 + 预烧镜像 | 真想要可以做，48h 前不值得 |
 | BadUSB 键盘模拟 | 是 | 专用硬件 | 别碰，大概率触发安全软件告警 |
 
+> 硬件形态的完整设计（三层能力模型、三条路线的价格与延迟、智能体怎么搭）见 **[agent-node.md](agent-node.md)**。
+
 推荐形态已经做出来了，三个脚本：
 
 ```bash
