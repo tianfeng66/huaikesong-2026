@@ -130,3 +130,53 @@ Pi 4B / Pi 5 ── HDMI-USB 采集卡（MS2109 芯片，¥50）
 ## 6. 一句话总结
 
 这个盒子的本质是：**把"物理接触"转换成"网络可达"**。你不需要目标机配合，只需要一根 HDMI 和一根 USB——剩下的是屏幕像素和键盘扫描码，而这两样东西是任何一台计算机都无条件接受的输入。
+
+---
+
+## 7. 选型：要让 Agent 控制，谁能用谁不能用
+
+如果目标只是"人远程看一眼、敲几下"，所有 IP-KVM 都行。但如果要**让 Agent 自己去操作**（截图 → 判断 → 按键），设备的可编程性就是硬门槛。
+
+| 设备 | 本地 API | 现成 MCP | 内置/插件 Tailscale | 价格 | 结论 |
+|---|---|---|---|---|---|
+| **JetKVM** | 有（开源 Go 固件，本地 RPC） | ✅ `shvartzj1/jetkvm-mcp`（截图/键鼠/电源/引导介质，**原厂固件即可**） | ✅ 社区插件 | $103 / ~¥750 | **首选** |
+| **PiKVM** | 有（REST + WebSocket，成熟） | ✅ 至少 3 个（`buenapp/pikvm-mcp`、`KultivatorConsulting/pikvm_mcp_server`、`drmogie/pikvm-mcp`） | 需自装（它就是个 Linux） | ¥378–428（R1 套装） | **性价比首选** |
+| **NanoKVM** | 有 Web API | 生态弱 | 需自装 | ¥164–219 | 预算极限 |
+| **向日葵 Q1 / A2** | **无公开 API** | ❌ | ❌ | ¥298 / ¥682 | 只能人操作 |
+| GL.iNet Comet | 部分（Web UI） | ❌ | ✅ 内置 | $99 | 人用舒服，Agent 难 |
+
+### 为什么向日葵不适合 Agent
+
+- **闭源 + 云优先**：控制链路走它自己的 P2P 云，本地只有一个加密隧道，没有命令行或 HTTP 接口。
+- **控制端只有 GUI**：PC 客户端/App/网页，没有 SDK、没有文档化的协议。
+- **唯一可行的土办法**：浏览器自动化（Playwright 驱动它的 Web 客户端）。能跑通，但 UI 一改版就废，而且必须保持登录会话。这不是"集成"，是"绕着走"。
+
+### 关于"破解它"
+
+技术上：A2/Q1 是嵌入式 Linux，拆机接串口大概率能拿到 shell，里面能摸到 `ustreamer` 之类的采集进程和 HID 设备节点。
+
+但收益和风险不成比例：
+
+- 固件闭源、无文档，改完一次 OTA 就回滚
+- 破解后大概率失去它最值钱的云端 P2P 能力
+- 48 小时内调通外部 API 的可能性很低
+- 变砖 = 298 块打水漂，还耽误正事
+
+**结论：不要破解。** 需要 API 就直接买原生开放的（JetKVM / PiKVM），这两家的 MCP 生态已经写好现成的了。
+
+### Agent 控制的三条路径（按可靠性排序）
+
+1. **REST / RPC 直连**（首选）：`截图 → VLM 判断 → 发按键事件`，延迟低、可重放、可日志。
+2. **浏览器自动化**：设备只有 Web UI 时用 Playwright 驱动。脆，但能覆盖没有 API 的设备。
+3. **屏幕识别 + 坐标点击**：最后手段。坐标随分辨率漂移，除非前两条都断了，否则不用。
+
+PiKVM 的接口大致长这样（细节以官方文档为准）：
+
+```bash
+curl -k -u admin:PASS https://<pikvm>/api/info
+curl -k -u admin:PASS "https://<pikvm>/api/atx/power?action=on"
+curl -k -u admin:PASS "https://<pikvm>/api/hid/print?keys=ls%20-l"
+curl -k -u admin:PASS https://<pikvm>/api/streamer/snapshot -o screen.jpg
+```
+
+四行就是完整的"眼睛 + 手"：查状态、开机、打字、截图。Agent 要的就是这四个动作。
