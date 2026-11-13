@@ -104,6 +104,7 @@ def main() -> int:
     ap.add_argument("--out", required=True, help="输出目录（U 盘根目录下的 ta2kit）")
     ap.add_argument("--arch", default="amd64", choices=["amd64", "arm64", "both"], help="目标机架构")
     ap.add_argument("--key", help="公钥路径（默认找 ~/.ssh/id_*.pub）")
+    ap.add_argument("--ai-bin", help="Claude Code 离线二进制（linux-x64），拷进 kit 的 ai/ 目录")
     args = ap.parse_args()
 
     out = Path(args.out).expanduser().resolve()
@@ -132,6 +133,23 @@ def main() -> int:
     else:
         log("  ! 找不到 autorun.sh，请与本脚本放在同一目录")
 
+    # 复制 bootstrap_ai.sh + AI 离线二进制（冷启动第二跳：有 AI）
+    src_ai = Path(__file__).parent / "bootstrap_ai.sh"
+    if src_ai.is_file():
+        write(out / "bootstrap_ai.sh", src_ai.read_text(encoding="utf-8", errors="replace"))
+        log("  ✓ bootstrap_ai.sh")
+    if args.ai_bin:
+        ai_src = Path(args.ai_bin).expanduser().resolve()
+        if ai_src.is_file():
+            ai_dir = out / "ai"
+            ai_dir.mkdir(exist_ok=True)
+            dest_bin = ai_dir / ai_src.name
+            shutil.copy2(ai_src, dest_bin)
+            dest_bin.chmod(0o755)
+            log(f"  ✓ AI 离线二进制 ai/{ai_src.name}（bootstrap_ai.sh 自动发现）")
+        else:
+            log(f"  ! --ai-bin 文件不存在：{ai_src}")
+
     write(
         out / "README.txt",
         f"""接入 U 盘 · 使用说明
@@ -150,6 +168,10 @@ Tailscale 版本：{version}
 
 跑完后终端会打印一串地址，照着 ssh 即可。
 本 U 盘只做三件事：装 Tailscale、开 SSH、加公钥。不改系统其它配置。
+
+要装 Claude Code（离线，国内现场推荐）：
+    bash bootstrap_ai.sh --bin ai/claude-linux-x64
+配置走中转接入时再加：--settings-file cc_settings.json（由队长本机 push_ai.sh 生成）
 """,
     )
 

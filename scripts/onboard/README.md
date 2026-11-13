@@ -182,6 +182,11 @@ echo "$USER ALL=(ALL) NOPASSWD:/usr/bin/apt,/usr/bin/apt-get,/usr/bin/dpkg,/usr/
   | sudo tee /etc/sudoers.d/agent-ops
 ```
 
+**一键脚本（2026-11-13 新增，开赛日剧本见 [DAY1_CHECKLIST.md](DAY1_CHECKLIST.md)）**：
+
+- `push_ai.sh`（队长本机跑）：一条命令把 CC + 接入配置推到节点。默认用本仓 `dist/claude-linux-x64` 离线二进制——大陆现场 `claude.ai` / `downloads.claude.ai` 大概率不可达，**离线是默认打法**，在线只是备选。
+- `bootstrap_ai.sh`（节点上跑）：同件事的手动版；U 盘 kit 用 `build_kit.py --ai-bin` 打包后自带 `ai/claude-linux-x64`，自动发现。
+
 ### Windows 机器（少数情况）
 
 管理员 PowerShell 一行开 SSH：
