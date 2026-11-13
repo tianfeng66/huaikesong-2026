@@ -4,6 +4,30 @@
 > **①能联网**（autorun.sh，U 盘离线装 Tailscale）→ **②能 SSH**（Tailscale SSH / sshd + 公钥）→ **③有 AI**（bootstrap_ai.sh / push_ai.sh）→ **④进矩阵**（tailnet 里 Mac/mini/309 全网可达）。
 > 现场原则：authkey 只在命令行传，不进 U 盘、不进仓库；训练挂云端，B70 不赌隔夜。
 
+## 〇、AI 层两条路（2026-11-13 上海 VPS 实测：大陆直连，全程不需要 VPN）
+
+| 域名 | 大陆直连 | 用途 |
+|---|---|---|
+| `static-openapi.stepfun.com` | ✅ 200 | Step Code 安装器（国内 CDN） |
+| `platform.stepfun.com` / `api.stepfun.com` | ✅ 通 | Step Plan 登录 / API |
+| `controlplane` / `login` / `pkgs.tailscale.com` | ✅ 通 | **矩阵网络（tailnet）无需 VPN** |
+| `api.z.ai` | ✅ 通 | Claude Code 的 GLM 中转 |
+| `claude.ai` / `downloads.claude.ai` | ❌ 被墙 | CC 官方安装器不可达 → 用 `dist/` 离线二进制绕开 |
+
+**路线 A（推荐 · 最简）—— Step Code**（StepFun 官方终端 AI 编码工具，`step` 命令，兼容大部分 CC 插件/MCP）：
+
+```bash
+# 安装（macOS / Linux / WSL；Windows PowerShell: irm .../install.ps1 | iex）
+curl -fsSL https://static-openapi.stepfun.com/stepcode/install.sh | bash
+step --version
+# 授权（免浏览器登录，headless 直接跑）：
+STEP_API_KEY=<key> step        # 或 TUI 里 /login 粘贴；脚本里可 --api-key
+```
+
+key 就在 `~/.config/claude-secrets/stepfun.env`（变量名 `STEP_API_KEY` 原生匹配）。机器有没有 VPN 都无所谓。
+
+**路线 B（备份 · 已打包）—— Claude Code**：`dist/claude-linux-x64` 离线二进制 + GLM 中转配置，`push_ai.sh` 一键推到 B70/远端。给需要 CC 生态（多 Agent 流、现有 skill 库）的场合。
+
 ## 一、今晚只剩这几件事
 
 | # | 事项 | 说明 |
@@ -45,7 +69,7 @@ mini / 309 上同样加一段，Agent 就能从任何一台机器连进去（第
 
 | 队友设备 | 打法 |
 |---|---|
-| Mac / Windows 笔记本 | 不用 U 盘。同 LAN 直接 ssh B70；AI 用 B70 上的共享 CC（各自 ssh 进去，各开 tmux 会话） |
+| Mac / Windows 笔记本 | 不用 U 盘。同 LAN 直接 ssh B70；AI 两条路：本机装 Step Code（§〇 路线 A，一条命令+key）或 ssh 进 B70 用共享 AI（各开 tmux 会话） |
 | Linux 本本要独立 AI | U 盘：`sudo bash autorun.sh --authkey <key>` 然后 `bash bootstrap_ai.sh --bin ai/claude-linux-x64 --settings-file cc_settings.json` |
 | 什么都没有的手机 | Termius ssh 顶一晚，别在这上面耗时间 |
 
