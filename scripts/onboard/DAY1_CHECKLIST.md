@@ -45,7 +45,9 @@ key 就在 `~/.config/claude-secrets/stepfun.env`（变量名 `STEP_API_KEY` 原
 | 0 | 主办给的账号密码记进手机密码管理器 | — | 不落在聊天记录/纸条上 |
 | 1 | 组网：主办方网线 → 小米路由器，Mac 连同一 LAN | — | Mac 拿到 192.168.x.x |
 | 2 | 找 B70 的 IP | 路由器后台 DHCP 列表（最快）；不行就 `./scan_lan.sh 192.168.x.0/24` | 拿到 IP |
-| 3 | SSH 通 B70 | `ssh <账号>@<IP>` | 登进去 |
+| 2.5 | **小米路由器管理台**（miwifi.com 或 192.168.31.1）：把 B70 的 MAC **静态绑定到 192.168.31.70**，改掉默认管理密码并记录 | — | 三天里 LAN IP 永不变 |
+| 3 | SSH 通 B70（首连输一次密码、确认一次指纹，属正常，30 秒） | `ssh <主办账号>@192.168.31.70` | 登进去 |
+| 3.5 | **装公钥，此后免密** | `ssh-copy-id <主办账号>@192.168.31.70`（本机 id_ed25519，与 kit keys/ 同源） | 再 ssh 不问密码 |
 | 4 | 测外网 | `ping -c2 223.5.5.5` | 通 → 走 5a；不通 → 走 5b |
 | 5a | 在线装 Tailscale（约 30 秒） | `curl -fsSL https://tailscale.com/install.sh \| sh` | `tailscale version` 有输出 |
 | 5b | 离线装（U 盘） | `cd /media/$USER/*/ta2kit && sudo bash autorun.sh --hostname hk-b70 --authkey <key>` | 终端打印 TS 地址 |
@@ -59,11 +61,13 @@ key 就在 `~/.config/claude-secrets/stepfun.env`（变量名 `STEP_API_KEY` 原
 
 ```
 Host hk-b70
-  HostName <B70 的 LAN IP 或 tailscale 100.x.y.z>
+  HostName 192.168.31.70        # 进 tailnet 后建议换成 100.x.y.z——跨天不变
   User  <主办账号>
 ```
 
 mini / 309 上同样加一段，Agent 就能从任何一台机器连进去（第④跳）。
+
+**每晚断电（00:00–06:00）重启后怎么自动回网**：tailscaled 是 systemd 服务，开机自启，tailnet 的 100.x 地址跨天不变 → `ssh hk-b70` 直接能连，LAN IP 变没变都不影响（绑定了静态租约更稳）。注意 **docker 容器不会自动重启**：隔夜任务一律放云端 tmux，B70 上收工前落盘 + git push。
 
 ## 三、队友电脑（谁到场给谁接上，组队硬截止 18:00）
 
