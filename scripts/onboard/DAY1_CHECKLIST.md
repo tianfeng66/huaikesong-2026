@@ -33,10 +33,15 @@ key 就在 `~/.config/claude-secrets/stepfun.env`（变量名 `STEP_API_KEY` 原
 | # | 事项 | 说明 |
 |---|---|---|
 | 1 | **Tailscale 后台生成 authkey**（只有你能做） | reusable + pre-authorized + 有效期到 11/17；key 存手机密码管理器，不进 U 盘不进仓库 |
-| 2 | **U 盘烧录**（Mac 上一条命令） | `python3 scripts/onboard/build_kit.py --out /Volumes/<U盘>/ta2kit --arch amd64 --ai-bin dist/claude-linux-x64` |
+| 2 | **U 盘烧录**（Mac 上一条命令；**没有 A 口转接头则放弃 U 盘，走下方无 U 盘预案**） | `python3 scripts/onboard/build_kit.py --out /Volumes/<U盘>/ta2kit --arch amd64 --ai-bin dist/claude-linux-x64` |
 | 3 | 确认 dist/claude-linux-x64 在（~300MB，SHA256 已验） | 丢了重跑 `dist` 下载四行命令（见 push_ai.sh 注释） |
 | 4 | 官网「参赛确认」自查已点 | 11/13 主持人说还有人没点，别当那一个 |
 | 5 | （可选）家里任意 Linux 机器试跑一次 kit | 只验证"脚本不报错、二进制能跑"，5 分钟 |
+
+**无 U 盘预案（2026-11-14 生效，主线不受影响）**：kit 全套本来就在 MacBook 上（`scripts/onboard/` + `dist/`）。
+- B70 有网（大概率）→ 全部在线装，域名已实测大陆直连全通，不需要 U 盘；
+- B70 无网 → **手机开热点**，Mac 同入热点 → `scp -r scripts/onboard dist <账号>@<B70>:/tmp/kit/` → 效果与 U 盘完全等价（原则：给机器带网络，不是搬文件）；
+- U 盘唯一不可替代的场景 = B70 无网且无 sshd 且热点也够不着 → 现场找主办方支持，别硬扛。
 
 ## 二、现场第一小时剧本（B70 到手后）
 
