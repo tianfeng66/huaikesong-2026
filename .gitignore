@@ -1,2 +1,3 @@
 .workbuddy/
 dist/
+__pycache__/
