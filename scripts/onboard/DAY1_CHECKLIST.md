@@ -33,15 +33,28 @@ key 就在 `~/.config/claude-secrets/stepfun.env`（变量名 `STEP_API_KEY` 原
 | # | 事项 | 说明 |
 |---|---|---|
 | 1 | **Tailscale 后台生成 authkey**（只有你能做） | reusable + pre-authorized + 有效期到 11/17；key 存手机密码管理器，不进 U 盘不进仓库 |
-| 2 | **U 盘烧录**（Mac 上一条命令；**没有 A 口转接头则放弃 U 盘，走下方无 U 盘预案**） | `python3 scripts/onboard/build_kit.py --out /Volumes/<U盘>/ta2kit --arch amd64 --ai-bin dist/claude-linux-x64` |
+| 2 | ~~U 盘烧录~~ → **已升级：冷启动包推上上海 VPS，B70/队友直接 curl 拉**（U 盘降为可选保险） | 下载基地：`http://111.229.200.105:443/hks-488c9ee8/`（注意必须带 :443，裸 80 是 2048 游戏）（443 端口明 HTTP + 随机路径令牌，内容全为公开产物、无密钥，INDEX.txt 含 SHA256） |
 | 3 | 确认 dist/claude-linux-x64 在（~300MB，SHA256 已验） | 丢了重跑 `dist` 下载四行命令（见 push_ai.sh 注释） |
 | 4 | 官网「参赛确认」自查已点 | 11/13 主持人说还有人没点，别当那一个 |
 | 5 | （可选）家里任意 Linux 机器试跑一次 kit | 只验证"脚本不报错、二进制能跑"，5 分钟 |
 
-**无 U 盘预案（2026-11-14 生效，主线不受影响）**：kit 全套本来就在 MacBook 上（`scripts/onboard/` + `dist/`）。
-- B70 有网（大概率）→ 全部在线装，域名已实测大陆直连全通，不需要 U 盘；
-- B70 无网 → **手机开热点**，Mac 同入热点 → `scp -r scripts/onboard dist <账号>@<B70>:/tmp/kit/` → 效果与 U 盘完全等价（原则：给机器带网络，不是搬文件）；
-- U 盘唯一不可替代的场景 = B70 无网且无 sshd 且热点也够不着 → 现场找主办方支持，别硬扛。
+**无 U 盘预案（已被 VPS 渠道取代为主线，2026-11-14）**：kit 全套已推上海 VPS（41G 空闲、systemd 服务 `hks-dl`、443 端口）。
+
+```bash
+# === 下载基地 http://111.229.200.105:443/hks-488c9ee8/ ===
+# Step Code（AI 层主路线，国内 CDN + 本站双保险）：
+curl -fO http://111.229.200.105:443/hks-488c9ee8/stepcode-install.sh && bash stepcode-install.sh && step --version
+# Claude Code 离线二进制（AI 层备份路线）：
+curl -fO http://111.229.200.105:443/hks-488c9ee8/claude-linux-x64 && chmod +x claude-linux-x64 && ./claude-linux-x64 install
+# Tailscale 静态二进制（离线装）：
+curl -fO http://111.229.200.105:443/hks-488c9ee8/bin/amd64/tailscale && curl -fO http://111.229.200.105:443/hks-488c9ee8/bin/amd64/tailscaled
+# 接入脚本：
+curl -fO http://111.229.200.105:443/hks-488c9ee8/autorun.sh && curl -fO http://111.229.200.105:443/hks-488c9ee8/bootstrap_ai.sh
+```
+
+- 安全口径：路径令牌 = 事实密码；内容全是公开 OSS 产物、零密钥；CC 二进制以 INDEX.txt 的 SHA256（`604d29a6…348e`）校验完整性。
+- **赛后收尾（11/17 后）**：`ssh shanghai-vps-2222 'systemctl disable --now hks-dl && rm -rf /opt/hks-dl /etc/systemd/system/hks-dl.service'`
+- 兜底链保持：VPS 渠道 → 手机热点 + Mac `scp` → U 盘（若烧了）→ 找主办。
 
 ## 二、现场第一小时剧本（B70 到手后）
 
