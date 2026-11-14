@@ -1,3 +1,4 @@
 .workbuddy/
 dist/
 __pycache__/
+voice_notes/
