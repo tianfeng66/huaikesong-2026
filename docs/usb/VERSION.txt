@@ -1,0 +1,17 @@
+TA2 交付数据
+
+制作时间：2026-11-11 15:42:15 +0800
+文件数量：1235 个
+数据总量：42245274831 字节（约 39.3 GiB）
+MANIFEST.sha256 的 SHA-256：02251d7179edf8ad8f5b068d1a4b9602df1b682d07b78c9f396fd64cd655b9b5
+
+如何校验数据完整性（可选）：
+  U盘根目录下的 MANIFEST.sha256 记录了每个文件的 SHA-256 校验值。
+  Linux：   打开终端，进入U盘根目录，执行
+              sha256sum -c MANIFEST.sha256
+  macOS：   打开终端，进入U盘根目录，执行
+              shasum -a 256 -c MANIFEST.sha256
+  Windows： 在 Git Bash 或 WSL 中进入U盘根目录，执行
+              sha256sum -c MANIFEST.sha256
+  每一行都显示 OK（中文系统显示“成功”）即表示数据完整无误。
+  （MANIFEST.sha256 和 VERSION.txt 本身不在校验清单内。）
