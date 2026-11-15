@@ -105,21 +105,28 @@ def emit_speech(text, step=None, status=""):
 
 
 # ---- 操作票模式 (--ticket): ask before the key steps; no "yes" within the time limit -> go back to the start ----
-TICKET = {"底盘：P2 → P3 平移到红区工作位": "是否确认进入红区？", "抓取：VLA 模型": "是否确认抓取？",
-          "底盘：P3 → P4 后退到红区远位": "是否确认返回？", "黄区洗消": "是否确认在黄区清洗？", "放下：张开夹爪": "是否确认放置到安全区域？"}
+# Three questions, each with its own answer to silence (captain's design, 2026-11-16):
+#   1 before the red zone   : no / silence -> do not enter, go back to the start
+#   2 after the grasp       : no / silence -> put the sandbag back where it is, still wash in the yellow zone, then go back to the start
+#   3 after the yellow zone : "put it on the table" or silence -> table.  "give it to me" -> hand-over is not trained yet, so: table, and say so
+TICKET = [
+    {"before": "底盘：P2 → P3 平移到红区工作位", "q": "前面是红区。是否确认进入？", "on_no": "home"},
+    {"before": "底盘：P3 → P4 后退到红区远位", "q": "已经夹住沙包。是否确认带回？", "on_no": "putdown"},
+    {"before": "底盘：P5 → P1 回到绿区一侧", "q": "清洗完成。放到桌面，还是交给你？", "on_no": "table"},
+]
 CONFIRM = os.path.join(os.path.dirname(STATE), "confirm.json")
 TICKET_WAIT_S = int(os.environ.get("TICKET_WAIT_S", "30"))
 
 
 def ticket_question(title):
-    return next((q for k, q in TICKET.items() if title.startswith(k)), None)
+    return next((t for t in TICKET if title.startswith(t["before"])), None)
 
 
 def wait_confirm(i, q, t0):
-    """True = confirmed. False = refused or nobody answered in time."""
+    """Returns ("yes" | "no" | "timeout", choice). choice is an optional word from the answer, e.g. "handover"."""
     try: os.remove(CONFIRM)
     except OSError: pass
-    asked = time.time(); print(f"\n[操作票] {q}（{TICKET_WAIT_S} 秒内回答“确认”，否则自动返回）", flush=True)
+    asked = time.time(); print(f"\n[操作票] {q}（{TICKET_WAIT_S} 秒内回答）", flush=True)
     emit_speech(q, step=i + 1, status="ask"); save(i, "等待确认", q, started=t0); remember("ticket_ask", n=i + 1, q=q)
     while time.time() - asked < TICKET_WAIT_S:
         time.sleep(0.3)
@@ -128,8 +135,10 @@ def wait_confirm(i, q, t0):
         except Exception:
             continue
         if d.get("t", 0) >= asked - 1:
-            print(f"[操作票] {'已确认' if d.get('yes') else '已拒绝'}（{d.get('who', '')}）", flush=True); remember("ticket_answer", n=i + 1, yes=bool(d.get("yes"))); return bool(d.get("yes"))
-    print("[操作票] 超时没有确认", flush=True); remember("ticket_timeout", n=i + 1); return False
+            ans = "yes" if d.get("yes") else "no"
+            print(f"[操作票] 回答：{'确认' if ans == 'yes' else '不确认'} {d.get('choice') or ''}（{d.get('who', '')}）", flush=True)
+            remember("ticket_answer", n=i + 1, yes=ans == "yes", choice=d.get("choice")); return ans, d.get("choice")
+    print("[操作票] 超时没有回答", flush=True); remember("ticket_timeout", n=i + 1); return "timeout", None
 
 
 def go_home(i, t0):
@@ -206,16 +215,27 @@ def main():
     if not a.act:
         print("任务步骤（预览，不执行）："); [run_step(i, False) for i in range(len(STEPS))]
         save(None, "预览"); print("\n加 --act 才会执行；加 --pause 每个会动的步骤前等回车。"); return 0
-    t0 = time.strftime("%H:%M:%S"); titles = [s[0] for s in STEPS]; queue = list(idx) * max(1, a.loops if not a.only else 1); regrasps = 0; retries = {}
+    t0 = time.strftime("%H:%M:%S"); titles = [s[0] for s in STEPS]; queue = list(idx) * max(1, a.loops if not a.only else 1); regrasps = 0; retries = {}; no_object = False
     if a.no_grasp:
         emit_speech("收到，开始底盘巡航。", status="start")
     while queue:
         i = queue.pop(0)
         save(i, "执行中", started=t0)
-        q = ticket_question(STEPS[i][0]) if a.ticket else None
-        if q and not wait_confirm(i, q, t0):
-            go_home(i, t0); return 3
-        if q: save(i, "执行中", started=t0)
+        tk = ticket_question(STEPS[i][0]) if a.ticket and not (no_object and "P5 → P1" in STEPS[i][0]) else None
+        if tk:
+            ans, choice = wait_confirm(i, tk["q"], t0)
+            if tk["on_no"] == "home" and ans != "yes":
+                go_home(i, t0); return 3
+            if tk["on_no"] == "putdown" and ans != "yes":      # holding the sandbag, nobody approved carrying it out: leave it here
+                emit_speech("没有确认。我把沙包放回原处，清洗后返回。", step=i + 1, status="return"); print("\n=== 操作票未确认：放回沙包，清洗后返回 ===", flush=True)
+                subprocess.run([ADAM, "release", HAND], timeout=30); remember("putdown", n=i + 1); no_object = True
+                keep = ("底盘：P3 → P4", "底盘：P4 → P5", "黄区洗消", "底盘：P1 → P0 回起点", "手臂：回到起点后完全放下")
+                queue = [k for k in range(i + 1, len(STEPS)) if STEPS[k][0].startswith(keep)]      # this step (back off to P4) runs now, then the rest
+            if tk["on_no"] == "table":
+                if choice == "handover": emit_speech("交到手里的动作还没有训练好，这次我先放到桌面。", step=i + 1, status="say")
+                elif ans == "timeout": emit_speech("没有回答，我按默认放到桌面。", step=i + 1, status="say")
+                else: emit_speech("好，放到桌面。", step=i + 1, status="say")
+            save(i, "执行中", started=t0)
         if a.pause and STEPS[i][2]:
             input(f"\n下一步会动：{STEPS[i][0]}。确认急停有人守着，按回车继续（Ctrl+C 放弃）…")
         if STEPS[i][2] and not link_ok():      # a moving step never starts on a broken link: wait for the reconnect
@@ -238,6 +258,8 @@ def main():
             remember("regrasp", attempt=regrasps); queue = [titles.index(t) for t in REGRASP] + queue; continue
         emit_speech(f"第{i+1}步执行失败，已暂停。", step=i + 1, status="fail")
         save(i, "失败", f"第 {i+1} 步「{STEPS[i][0]}」失败，可用 --from {i+1} 重试", started=t0); remember("abort", n=i + 1); return 1
+    if no_object:
+        emit_speech("已回到起点。沙包留在红区原处。", status="return"); save(idx[-1], "已返回", "夹取后未确认带回：沙包已放回，清洗后返回起点", started=t0); remember("returned_no_object"); print("\n已返回（沙包留在红区）"); return 3
     save(idx[-1], "完成", started=t0); remember("done"); print("\n任务完成"); return 0
 
 

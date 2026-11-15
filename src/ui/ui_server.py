@@ -302,9 +302,9 @@ wiki_load()
 _voice = {"pending": None, "t": 0, "log": collections.deque(maxlen=30)}
 
 
-def ticket_answer(yes, who):
+def ticket_answer(yes, who, choice=None):
     """Answer the question a running 操作票 mission is waiting on (mission.py polls this file)."""
-    json.dump({"yes": bool(yes), "who": who, "t": time.time()}, open(os.path.join(HERE, "confirm.json"), "w"), ensure_ascii=False)
+    json.dump({"yes": bool(yes), "who": who, "choice": choice, "t": time.time()}, open(os.path.join(HERE, "confirm.json"), "w"), ensure_ascii=False)
     log(f"[操作票] {who}：{'确认' if yes else '不确认'}")
     return "已确认" if yes else "已拒绝"
 
@@ -342,10 +342,14 @@ def voice_op(text, who):
         _voice["pending"] = None; halt(who + "(语音)")
         return {"say": voice_say("已停止。", "stop"), "action": "stop"}
     if ticket_waiting():                                  # a 操作票 mission is asking: yes / no answers it
+        if any(k in t for k in ("给我", "交给", "递给", "给你")):
+            ticket_answer(True, who, "handover"); return {"say": "", "action": "ticket_handover"}
+        if any(k in t for k in ("桌", "放下", "放那")):
+            ticket_answer(True, who, "table"); return {"say": "", "action": "ticket_yes"}
         if any(k in t for k in VOICE_NO) or "不" in t:
-            ticket_answer(False, who); return {"say": voice_say("好，不执行，返回起点。"), "action": "ticket_no"}
+            ticket_answer(False, who); return {"say": "", "action": "ticket_no"}
         if any(k in t for k in VOICE_YES):
-            ticket_answer(True, who); return {"say": voice_say("收到，继续。"), "action": "ticket_yes"}
+            ticket_answer(True, who); return {"say": voice_say("收到。"), "action": "ticket_yes"}
     pend = _voice["pending"] if time.time() - _voice["t"] <= VOICE_WAIT_S else None
     if pend and any(k in t for k in VOICE_NO):
         _voice["pending"] = None
@@ -360,7 +364,7 @@ def voice_op(text, who):
         if strict or easy:
             _voice["pending"] = None
             code, msg = start("ticketrun" if strict else "fullrun", "1:right", who + "(语音)", True)
-            ok_say = "好，操作票模式。关键步骤我会先问你，三十秒内不确认我就自动返回。现在出发。" if strict else "好，展示模式，一口气走完。现在出发。"
+            ok_say = "好，操作票模式。进红区前、夹住之后、清洗之后，我会各问你一次。现在出发。" if strict else "好，展示模式，一口气走完。现在出发。"
             return {"say": voice_say(ok_say if code == 200 else f"没有执行：{msg}"), "action": ("ticketrun" if strict else "fullrun") if code == 200 else None}
     for keys, cmd, arg, name, moves in VOICE_INTENTS:
         if any(k in t for k in keys):
@@ -534,7 +538,7 @@ class H(BaseHTTPRequestHandler):
             if code == 200 and CMDS[str(body.get("cmd"))][1]: LAST_OP["ip"] = self.client_address[0]
             return self.send(code, {"ok": code == 200, "msg": msg})
         if self.path == "/api/confirm":
-            return self.send(200, {"ok": True, "msg": ticket_answer(bool(body.get("yes")), who)})
+            return self.send(200, {"ok": True, "msg": ticket_answer(bool(body.get("yes")), who, body.get("choice"))})
         if self.path == "/api/voice":
             return self.send(200, dict(voice_op(body.get("text"), who), ok=True, history=list(_voice["log"])[-8:]))
         if self.path == "/api/stop":
