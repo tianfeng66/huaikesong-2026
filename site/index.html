@@ -35,7 +35,11 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertic
 th{color:var(--sub);font-weight:500;border-bottom:2px solid var(--ink)}
 .note{font-size:13px;color:var(--sub)}
 .video{border:1px dashed #b8bec7;border-radius:8px;padding:34px 16px;text-align:center;color:var(--sub);background:var(--soft)}
-video{width:100%;border-radius:8px;margin-bottom:10px;background:#000}
+.vids{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure{margin:0}
+video{width:100%;aspect-ratio:544/960;border-radius:8px;background:#000;display:block}
+figcaption{font-size:13px;color:var(--sub);line-height:1.6;margin-top:6px}
+figcaption b{display:block;color:var(--ink);font-size:14px}
 footer{padding:26px 0 40px;font-size:13px;color:var(--sub)}
 @media(min-width:640px){h1{font-size:38px}.cards{grid-template-columns:repeat(3,1fr)}.nums{grid-template-columns:repeat(4,1fr)}}
 </style>
@@ -101,9 +105,13 @@ footer{padding:26px 0 40px;font-size:13px;color:var(--sub)}
 
 <section>
   <h2>演示视频</h2>
-  <!-- 放视频：把文件传到本目录 media/ 下，然后取消下面一行的注释 -->
-  <!-- <video controls preload="metadata" src="media/demo.mp4"></video> -->
-  <div class="video">视频整理中，稍后更新</div>
+  <div class="vids">
+    <figure><video controls playsinline muted preload="none" poster="media/demo01.jpg" src="media/demo01_8x.mp4"></video>
+      <figcaption><b>演示 01 · 持物搬运</b>夹着红色沙包在场地各区之间移动，全程没有掉落。8 倍速，原片约 5 分钟。</figcaption></figure>
+    <figure><video controls playsinline muted preload="none" poster="media/demo02.jpg" src="media/demo02_8x.mp4"></video>
+      <figcaption><b>演示 02 · 空手出发，取物后搬运</b>空手到红区桌前，从水瓶等干扰物旁抓起沙包，再带着它移动。8 倍速，原片约 4 分半。</figcaption></figure>
+  </div>
+  <p class="note">手臂动作由 π0.5 模型生成，底盘按程序点位行驶。现场实拍，未剪辑，仅加速。</p>
 </section>
 
 <section>
