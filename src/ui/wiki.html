@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adam2.0 项目知识库</title>
+<style>
+:root{--bg:#0f1b2d;--card:#182840;--ink:#eef3fb;--mut:#93a4bd;--line:#2a3d5c;--acc:#60a5fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.top{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;align-items:center;z-index:2}
+.top b{font-size:17px;white-space:nowrap}input{flex:1;font:inherit;background:#0b1626;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:9px 16px;min-width:0}
+a{color:var(--acc);text-decoration:none}.wrap{display:grid;grid-template-columns:300px 1fr;gap:16px;padding:16px;max-width:1300px;margin:0 auto}
+@media(max-width:800px){.wrap{grid-template-columns:1fr}}
+#docs{max-height:calc(100vh - 90px);overflow:auto;position:sticky;top:70px;align-self:start}
+#docs a{display:block;padding:6px 10px;border-radius:8px;color:var(--ink);font-size:14px;line-height:1.45}
+#docs a:hover,#docs a.on{background:var(--card)}#docs small{color:var(--mut);display:block;font-size:12px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:12px}
+.sec h3{margin:0 0 4px;font-size:16px}.sec .src{color:var(--mut);font-size:12px;margin-bottom:8px}
+.sec pre{white-space:pre-wrap;word-break:break-word;font:14.5px/1.7 inherit;margin:0;color:#dbe4f2;max-height:340px;overflow:auto}
+.sec.open pre{max-height:none}mark{background:#fbbf24;color:#111;border-radius:3px;padding:0 2px}
+.mut{color:var(--mut)}#gate{max-width:360px;margin:90px auto;background:var(--card);padding:18px;border-radius:14px}
+</style></head><body>
+<div id="gate" hidden><p>输入队伍口令</p><div style="display:flex;gap:8px"><input id="key" type="password"><button onclick="enter()">进入</button></div><p id="gerr" style="color:#f87171"></p></div>
+<div id="app" hidden>
+<div class="top"><b>📚 项目知识库</b><input id="q" placeholder="搜一下：推理延迟 / 左臂下垂 / 评审流程 / 闭合误差 …" onkeydown="if(event.key==='Enter')search()"><a href="/assistant">Adam</a><a href="/">控制台</a></div>
+<div class="wrap"><div id="docs"></div><div><p class="mut" id="info"></p><div id="out"></div></div></div></div>
+<script>
+const $=id=>document.getElementById(id);let KEY=sessionStorage.getItem('k')||'';
+async function api(p){const r=await fetch(p,{headers:{'X-Key':KEY}});if(r.status==401)throw new Error('auth');return r.json()}
+async function enter(){KEY=$('key').value.trim();try{await api('/api/state');sessionStorage.setItem('k',KEY);start()}catch(e){$('gerr').textContent='口令不对'}}
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function card(s,src,q){let t=esc(s.text);if(q){for(const w of q.split(/\s+/).filter(x=>x.length>1))t=t.split(esc(w)).join('<mark>'+esc(w)+'</mark>')}
+ return `<div class="sec" ondblclick="this.classList.toggle('open')"><h3>${esc(s.title)}</h3><div class="src">${esc(src)}${s.score!==undefined?' · 相关度 '+s.score:''}</div><pre>${t}</pre></div>`}
+async function search(){const q=$('q').value.trim();if(!q)return;const j=await api('/api/kb?k=8&q='+encodeURIComponent(q));$('info').textContent=`“${q}”找到 ${j.hits.length} 段（双击卡片展开全文）`;$('out').innerHTML=j.hits.map(h=>card(h,h.doc,q)).join('')||'<p class="mut">没找到相关内容。</p>';document.querySelectorAll('#docs a').forEach(a=>a.classList.remove('on'))}
+async function openDoc(d,el){const j=await api('/api/kb?doc='+encodeURIComponent(d));$('info').textContent=d+' · '+j.sections.length+' 段';$('out').innerHTML=j.sections.map(s=>card(s,d)).join('');document.querySelectorAll('#docs a').forEach(a=>a.classList.remove('on'));if(el)el.classList.add('on');scrollTo(0,0)}
+async function start(){$('gate').hidden=true;$('app').hidden=false;const j=await api('/api/kb');$('info').textContent=`共 ${j.docs.length} 份文档，${j.sections} 个片段。左边按文档看，上面搜索。Adam 和语音模型查的是同一份。`;
+ $('docs').innerHTML=j.docs.filter(d=>d.n).map(d=>`<a href="#" onclick="openDoc('${d.doc}',this);return false">${esc(d.title).slice(0,34)}<small>${esc(d.doc)} · ${d.n} 段</small></a>`).join('');
+ const q=new URLSearchParams(location.search).get('q');if(q){$('q').value=q;search()}}
+(async()=>{try{if(!KEY)throw 0;await api('/api/state');start()}catch(e){$('gate').hidden=false}})();
+</script></body></html>

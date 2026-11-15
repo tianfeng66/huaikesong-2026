@@ -237,6 +237,68 @@ KB = [   # (keywords, answer) - project knowledge Adam can talk about. Every num
     (("团队", "队伍", "几个人", "谁做的"), "我们是 Adam2.0 队，一共六个人，来自怀客松二零二六旷维杯具身智能赛道。"),
 ]
 VOICE_WAIT_S = 15
+
+# ---- project wiki: every Markdown document of the repo cut into sections (src/kb/build_kb.py -> kb.json), plain retrieval, no LLM ----
+import math, re as _re2
+WIKI = {"docs": [], "sections": [], "idx": {}, "idf": {}}
+
+
+def _grams(t):
+    t = _re2.sub(r"[^0-9a-zA-Z\u4e00-\u9fff]+", " ", str(t).lower()); out = []
+    for w in t.split():
+        if _re2.fullmatch(r"[0-9a-z.]+", w): out.append(w)
+        else:
+            for part in _re2.findall(r"[0-9a-z.]+|[\u4e00-\u9fff]+", w):
+                out += [part] if part.isascii() else ([part[i:i + 2] for i in range(len(part) - 1)] or [part])
+    return out
+
+
+def wiki_load():
+    d = jread(os.path.join(HERE, "kb.json")) or {"docs": [], "sections": []}
+    idx = {}
+    for s_ in d["sections"]:
+        s_["_t"] = set(_grams(s_["title"] + " " + s_["doc_title"])); s_["_b"] = set(_grams(s_["text"]))
+        for g in s_["_t"] | s_["_b"]: idx.setdefault(g, []).append(s_["id"])
+    n = max(len(d["sections"]), 1)
+    WIKI.update(docs=d["docs"], sections=d["sections"], idx=idx, idf={g: math.log(1 + n / len(v)) for g, v in idx.items()})
+
+
+WIKI_STOP = set("什么 为什 怎么 么样 多少 多久 有没 没有 是什 今天 一下 可以 我们 你们 这个 那个 是不 不是 能不 吗 呢 的是 了吗 哪些 哪个 如何 请问 告诉 一下 介绍".split())
+WIKI_WEIGHT = (("workshop_transcript_raw", 0.5), ("docs/usb/", 0.6), ("scripts/onboard", 0.6), ("literature_5tasks", 0.7), ("meeting_notes", 0.85),
+               ("project_context", 1.25), ("model_versions", 1.25), ("poster_content", 1.2), ("edge_results", 1.2), ("CHANGELOG", 0.8))
+
+
+def wiki_search(q, k=3):
+    """Top sections for a question. Pieces of the question = 2-character grams; rare pieces weigh more, title hits count triple,
+    pieces found nowhere pull the score down (so an off-topic question scores low)."""
+    grams = [g for g in dict.fromkeys(_grams(q)) if g not in WIKI_STOP]
+    qs = [g for g in grams if g in WIKI["idx"]]
+    if not qs: return []
+    top_idf = max(WIKI["idf"].values()); sc = {}
+    for g in qs:
+        for i in WIKI["idx"][g]:
+            s_ = WIKI["sections"][i]; sc[i] = sc.get(i, 0) + WIKI["idf"][g] * (3 if g in s_["_t"] else 1)
+    norm = (sum(WIKI["idf"][g] for g in qs) + top_idf * (len(grams) - len(qs))) * 2
+    for i in sc:
+        d = WIKI["sections"][i]["doc"]; sc[i] *= next((w for key, w in WIKI_WEIGHT if key in d), 1.0)
+    top = sorted(sc.items(), key=lambda x: -x[1])[:k]
+    return [dict(id=i, doc=WIKI["sections"][i]["doc"], title=WIKI["sections"][i]["title"], text=WIKI["sections"][i]["text"], score=round(min(v / norm, 1.0), 3)) for i, v in top]
+
+
+def wiki_brief(text, q="", n=120):
+    """The sentences of a section that match the question best, cleaned for speech."""
+    t = _re2.sub(r"```.*?```", " ", text, flags=_re2.S)
+    t = _re2.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", t); t = _re2.sub(r"[`*#>]", "", t); t = _re2.sub(r"\|", "，", t)
+    sents = [x.strip(" -，") for x in _re2.split(r"(?<=[。！？；])|\n+", t) if len(x.strip(" -，:：")) >= 8]
+    if not sents: return _re2.sub(r"\s+", " ", t).strip()[:n]
+    qg = set(_grams(q)) - WIKI_STOP
+    best = max(range(len(sents)), key=lambda i: (len(qg & set(_grams(sents[i]))), -i))
+    out = sents[best]
+    if len(out) < 60 and best + 1 < len(sents): out += sents[best + 1]
+    return _re2.sub(r"\s+", " ", out)[:n]
+
+
+wiki_load()
 _voice = {"pending": None, "t": 0, "log": collections.deque(maxlen=30)}
 
 
@@ -318,6 +380,10 @@ def voice_op(text, who):
     for keys, ans in KB:
         if any(k.lower() in t.lower() for k in keys):
             return {"say": voice_say(ans, "kb"), "action": "kb"}
+    hits = wiki_search(t, 2)
+    if hits and hits[0]["score"] >= 0.25:
+        h = hits[0]
+        return {"say": voice_say(f"我在项目资料里查到，{h['title'].split(' › ')[-1]}：{wiki_brief(h['text'], t)}", "kb"), "action": "wiki", "hits": [{k: x[k] for k in ("id", "doc", "title", "score")} for x in hits]}
     return {"say": voice_say("这个我还不会。你可以问我项目的事，比如赛题、做法、模型、数据；也可以让我指挥机器人：取沙包、巡航、抬手、放下手臂、检查连接、停。"), "action": None}
 
 
@@ -383,10 +449,20 @@ class H(BaseHTTPRequestHandler):
         if self.path.startswith("/media/") and self.path.split("/")[-1] in ("demo01_8x.mp4", "demo02_8x.mp4", "demo01.jpg", "demo02.jpg"):
             f = self.path.split("/")[-1]
             return self.send(200, open(os.path.join(HERE, "media", f), "rb").read(), "video/mp4" if f.endswith("mp4") else "image/jpeg")
+        if self.path.startswith("/wiki"):
+            return self.send(200, open(os.path.join(HERE, "wiki.html"), "rb").read(), "text/html; charset=utf-8")
         if self.path.startswith("/assistant"):
             return self.send(200, open(os.path.join(HERE, "assistant.html"), "rb").read(), "text/html; charset=utf-8")
         if not self.authed():
             return self.send(401, {"error": "口令不对"})
+        if self.path.startswith("/api/kb"):
+            from urllib.parse import urlparse, parse_qs
+            qd = parse_qs(urlparse(self.path).query); q = (qd.get("q") or [""])[0]; doc = (qd.get("doc") or [""])[0]
+            if doc:
+                return self.send(200, {"doc": doc, "sections": [{k: s_[k] for k in ("id", "title", "text")} for s_ in WIKI["sections"] if s_["doc"] == doc]})
+            if q:
+                return self.send(200, {"q": q, "hits": wiki_search(q, min(int((qd.get("k") or ["5"])[0]), 10))})
+            return self.send(200, {"docs": WIKI["docs"], "sections": len(WIKI["sections"])})
         if self.path.startswith("/api/floor"):
             try:
                 return self.send(200, open(os.path.join(HERE, "floor.jpg"), "rb").read(), "image/jpeg")
