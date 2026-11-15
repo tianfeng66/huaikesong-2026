@@ -64,9 +64,17 @@ def save_pose(p, note="", force=False):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--to"); ap.add_argument("--reset"); ap.add_argument("--where", action="store_true"); ap.add_argument("--act", action="store_true")
+    ap.add_argument("--to"); ap.add_argument("--reset"); ap.add_argument("--near"); ap.add_argument("--tol-cm", type=float, default=25.0); ap.add_argument("--where", action="store_true"); ap.add_argument("--act", action="store_true")
     a = ap.parse_args()
     pose, at = load_pose()
+    if a.near:
+        if a.near not in WP: print("no such waypoint"); return 2
+        dp = daemon_pose()
+        if dp is None: print("NOT SURE: the position program is not running or has no fresh wheel data"); return 3
+        if not json.load(open(STATE)).get("known", True): print("NOT SURE: position not calibrated - park on the yellow mark and calibrate"); return 3
+        d = float(np.linalg.norm(dp[:2] - WP[a.near]) * 100); hd = abs(float(np.degrees(dp[2])))
+        ok = d <= a.tol_cm and hd <= 8
+        print(f"{'NEAR' if ok else 'FAR FROM'} {a.near}: {d:.0f} cm away, heading off by {hd:.1f} deg (limit {a.tol_cm:.0f} cm / 8 deg)"); return 0 if ok else 1
     if a.where:
         print("unknown: run --reset <waypoint> with the robot parked on it" if pose is None else
               f"right {pose[0]*100:.0f} cm, forward {pose[1]*100:.0f} cm, heading {np.degrees(pose[2]):.1f} deg (saved {at})"); return 0

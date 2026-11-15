@@ -21,28 +21,33 @@ YELLOW_HOLD_S = 12            # rule: 10-15 s in the yellow zone on the way back
 GRASP_S = 30
 
 # (title, command or None, moves the robot?, text that must appear in the output or None, time limit s)
-STEPS = [   # captain's workflow (11-15): P0 start -> raise arms -> P1 -> P2 -> slide to P3 -> grasp -> back to P4 -> slide to P5 (hold) -> green side to deliver
-    ("确认指令并播报", ["say", "收到指令，前往红区取物"], False, None, 10),
-    ("手臂：在起点抬到起始姿态", [ADAM, "pose"], True, None, 40),
+HAND = os.environ.get("MISSION_HAND", "right")      # which hand grasps: right | left
+STEPS = [   # one full cycle. Soft steps (5th field) only warn when they fail.
+    ("播报：收到指令", ["say", "收到指令，前往红区取物"], False, None, 10),
+    ("检查：机器人在 P0 起点附近", [ADAM, "nav", "near", "P0"], False, "NEAR", 15),
+    ("手臂：在起点抬到起始姿态", [ADAM, "pose", HAND], True, None, 40),
     ("底盘：P0 → P1 抬手极限位", [ADAM, "nav", "go", "P1"], True, "ARRIVED", 60),
     ("底盘：P1 → P2 绿区工作位", [ADAM, "nav", "go", "P2"], True, "ARRIVED", 60),
     ("底盘：P2 → P3 平移到红区工作位", [ADAM, "nav", "go", "P3"], True, "ARRIVED", 120),
-    ("识别：确认沙包在工作区", [ADAM, "watch", "6"], False, "on target", 40),
-    ("抓取：VLA 模型", [ADAM, "run", str(GRASP_S)], True, "Episode completed", GRASP_S + 60),
-    ("确认：手里夹着东西", [ADAM, "holding"], False, "HOLDING", 15),
+    ("识别：确认沙包在工作区", [ADAM, "watch", "6"], False, "on target", 40, "soft"),
+    ("抓取：VLA 模型", [ADAM, "run", str(GRASP_S), HAND], True, "Episode completed", GRASP_S + 60),
+    ("确认：手里夹着东西", [ADAM, "holding", HAND], False, "HOLDING", 15),
     ("底盘：P3 → P4 后退到红区远位", [ADAM, "nav", "go", "P4"], True, "ARRIVED", 60),
     ("底盘：P4 → P5 平移到黄区", [ADAM, "nav", "go", "P5"], True, "ARRIVED", 90),
     (f"黄区洗消：停留 {YELLOW_HOLD_S} 秒", ["hold", str(YELLOW_HOLD_S)], False, None, YELLOW_HOLD_S + 5),
     ("底盘：P5 → P1 回到绿区一侧", [ADAM, "nav", "go", "P1"], True, "ARRIVED", 90),
     ("底盘：P1 → P2 绿区工作位", [ADAM, "nav", "go", "P2"], True, "ARRIVED", 60),
-    ("交付：放到桌上 / 交到人手（握稳才松爪）", ["todo", "交付动作和握稳判断尚未实现"], False, None, 5),
-    ("播报任务完成", ["say", "任务完成"], False, None, 10),
+    ("放下：张开夹爪（未实测）", [ADAM, "release", HAND], True, "RELEASED", 15),
+    ("底盘：P2 → P1 后退", [ADAM, "nav", "go", "P1"], True, "ARRIVED", 60),
+    ("底盘：P1 → P0 回起点", [ADAM, "nav", "go", "P0"], True, "ARRIVED", 60),
+    ("播报：本轮完成", ["say", "本轮任务完成"], False, None, 10),
 ]
 
 
 MEMORY = os.environ.get("MISSION_MEMORY", os.path.join(os.path.dirname(STATE), "memory.json"))
 RETRY = {"确认：手里夹着东西": ("底盘：退出到红区远位*", 2), "识别：确认沙包在工作区": (None, 0)}   # failed step -> (plan, max extra attempts)
 REGRASP = ["底盘：P3 → P4 后退到红区远位", "手臂：在起点抬到起始姿态", "底盘：P2 → P3 平移到红区工作位", "识别：确认沙包在工作区", "抓取：VLA 模型", "确认：手里夹着东西"]
+SKIP_NO_GRASP = ("识别", "抓取", "确认：手里", "放下", "手臂")
 mem = {"events": [], "sandbag_last_seen": None, "holding": None, "grasp_attempts": 0, "pose_at": None}
 
 
@@ -90,7 +95,7 @@ def builtin(cmd):
 
 
 def run_step(i, act):
-    title, cmd, moves, expect, limit = STEPS[i]
+    title, cmd, moves, expect, limit = STEPS[i][:5]; soft = len(STEPS[i]) > 5
     if not act:
         print(f"  {i+1:>2}. {title:<28} {'[会动]' if moves else '      '}  {' '.join(cmd)}"); return True
     print(f"\n=== 第 {i+1} 步：{title} ===", flush=True)
@@ -104,10 +109,11 @@ def run_step(i, act):
         subprocess.run([ADAM, "halt"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         out, rc = (e.stdout or "") + "\n[超时，已发停止]", 124
     print(out[-1500:]); digest(title, out)
-    if rc != 0:
-        print(f"第 {i+1} 步失败：返回码 {rc}"); return False
-    if expect and expect not in out:
-        print(f"第 {i+1} 步没有达到预期（输出里没有「{expect}」）"); return False
+    if rc != 0 or (expect and expect not in out):
+        why = f"返回码 {rc}" if rc != 0 else f"输出里没有「{expect}」"
+        if soft:
+            print(f"第 {i+1} 步未达预期（{why}），这一步只提醒，继续往下"); remember("warn", n=i + 1, title=title, why=why); return True
+        print(f"第 {i+1} 步失败：{why}"); return False
     return True
 
 
@@ -115,15 +121,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--act", action="store_true"); ap.add_argument("--pause", action="store_true")
     ap.add_argument("--from", dest="start", type=int, default=1); ap.add_argument("--only", type=int)
+    ap.add_argument("--loops", type=int, default=1, help="repeat the cycle this many times")
     ap.add_argument("--no-grasp", action="store_true", help="cruise only: skip looking for the sandbag, grasping, the holding check and delivery")
     a = ap.parse_args()
     idx = [a.only - 1] if a.only else list(range(a.start - 1, len(STEPS)))
     if a.no_grasp:
-        idx = [i for i in idx if not any(k in STEPS[i][0] for k in ("识别", "抓取", "确认：手里", "交付"))]
+        idx = [i for i in idx if not any(k in STEPS[i][0] for k in SKIP_NO_GRASP)]
     if not a.act:
         print("任务步骤（预览，不执行）："); [run_step(i, False) for i in range(len(STEPS))]
         save(None, "预览"); print("\n加 --act 才会执行；加 --pause 每个会动的步骤前等回车。"); return 0
-    t0 = time.strftime("%H:%M:%S"); titles = [s[0] for s in STEPS]; queue = list(idx); regrasps = 0
+    t0 = time.strftime("%H:%M:%S"); titles = [s[0] for s in STEPS]; queue = list(idx) * max(1, a.loops if not a.only else 1); regrasps = 0
     while queue:
         i = queue.pop(0)
         save(i, "执行中", started=t0)

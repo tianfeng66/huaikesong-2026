@@ -29,6 +29,8 @@ CMDS = {  # name -> (argv builder, moves robot?, label)
     "navreset": (lambda a: [ADAM, "nav", "reset", wp(a)], False, "底盘：设定当前位置"),
     "navplan": (lambda a: [ADAM, "nav", "plan", wp(a)], False, "底盘：预览路线"),
     "navgo": (lambda a: [ADAM, "nav", "go", wp(a)], True, "底盘：开到点位"),
+    "cruise": (lambda a: ["/usr/bin/python3", "/root/adam-data/ui/mission.py", "--act", "--no-grasp", "--loops", str(min(max(int(a or 1), 1), 5))], True, "总流程：底盘巡航（不含夹取）"),
+    "fullrun": (lambda a: (lambda loops, hand: ["/usr/bin/env", "MISSION_HAND=" + (hand if hand in ("right", "left") else "right"), "/usr/bin/python3", "/root/adam-data/ui/mission.py", "--act", "--loops", str(min(max(int(loops or 1), 1), 5))])(*(str(a or "1").split(":") + ["right"])[:2]), True, "总流程：全流程（含夹取）"),
     "missionplan": (lambda a: ["/usr/bin/python3", "/root/adam-data/ui/mission.py"], False, "任务：预览步骤"),
     "run": (lambda a: (lambda sec, hand: [ADAM, "run", str(min(max(int(sec or 15), 5), 60))] + ([hand] if hand in ("right", "left") else []))(*(str(a or "15").split(":") + [""])[:2]), True, "模型抓取"),
 }
