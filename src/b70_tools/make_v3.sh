@@ -39,5 +39,8 @@ for f in glob.glob('/w/datasets/adam_v3/data/chunk-000/*.parquet'):
     a=np.stack(pd.read_parquet(f,columns=['action'])['action'].values); m=max(m,float(np.abs(a[:,73:76]).max())); assert np.isfinite(a).all()
 print('max chassis cmd',m)" 2>&1 | tail -1
 du -sh $D/adam_v3; echo "$(date +%T) V3_MERGED"
+docker run --rm --entrypoint python -v $A:/w openpi-xpu-env:v0.1.0 /w/tools/fix_idle.py /w/datasets/adam_v3 2>&1 | tail -3
+# parquet sizes may not change, so the size-based uploader would skip them: drop data/ and meta/ on A100 first (small files)
+ssh -i $A/.k/team_key -p 20102 -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/dev/null root@120.92.140.190 "rm -rf /data/lerobot/adam_v3/data /data/lerobot/adam_v3/meta" 2>/dev/null; echo "remote data/meta cleared rc=$?"
 /root/adam-data/tools/up_missing.sh adam_v3 3 | tail -3
 echo "$(date +%T) V3_UPLOADED"
