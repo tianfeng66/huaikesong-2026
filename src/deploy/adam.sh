@@ -37,17 +37,17 @@ case "${1:-}" in
   start)  touch $D/outputs/want_client; ss -ltn | grep -q ":8000 " || { echo "model server is NOT listening on 8000 - tell Claude"; exit 1; }
           bash $C start; sleep 5; docker exec -d $NAME /usr/local/bin/openpi-client-entrypoint.sh python /outputs/nav/odom_daemon.py; bash $C status ;;
   status) bash $C status; ss -ltn | grep -q ":8000 " && echo "model server: OK (port 8000)" || echo "model server: DOWN" ;;
-  check)  echo "== joint state rate (expect ~100 Hz)"; timeout 6 bash $C exec ros2 topic hz /left_arm/joint_states 2>&1 | grep -m2 "average rate"; true
+  check)  echo "== joint state rate (expect ~100 Hz)"; bash $C exec timeout -s KILL 6 ros2 topic hz /left_arm/joint_states 2>&1 | grep -m2 "average rate"; true
           for a in left_arm right_arm; do echo "== /$a/joint_states publishers (expect 1)"; bash $C exec ros2 topic info /$a/joint_states 2>&1 | grep -i "publisher count"; done
           echo "== /api/chassis/velocity subscribers (expect zenoh_bridge_ros2dds, RELIABLE)"; bash $C exec ros2 topic info -v /api/chassis/velocity 2>&1 | grep -E "Node name|Reliability|Subscription count" ;;
   stop)   rm -f $D/outputs/want_client; bash $C stop ;;
   servo)  bash $C exec python /outputs/ws/enter_workspace.py --mode approach ${2:+--act} ;;
   teach)  bash $C exec python /outputs/ws/enter_workspace.py --mode teach --seconds "${2:-900}" ;;   # VR joystick + X records what the camera reads; never moves
   release) bash $C exec python /outputs/ws/release.py "${2:-right}" ;;
-  holding) H=${2:-right}; [ "$H" = left ] || H=right; v=$(timeout 8 bash $C exec ros2 topic echo --once /${H}_gripper/joint_states 2>/dev/null | awk "/position/{f=1;next} f&&/^- /{print \$2; exit}")
+  holding) H=${2:-right}; [ "$H" = left ] || H=right; v=$(bash $C exec timeout -s KILL 8 ros2 topic echo --once /${H}_gripper/joint_states 2>/dev/null | awk "/position/{f=1;next} f&&/^- /{print \$2; exit}")
           [ -z "$v" ] && { echo "no gripper data"; exit 2; }
           echo "$H gripper position: $v"; awk -v v="$v" "BEGIN{exit !(v>0.08 && v<0.80)}" && echo "HOLDING" || { awk -v v="$v" "BEGIN{exit !(v>=0.80)}" && echo "NOT HOLDING (gripper is open)" || echo "NOT HOLDING (closed on nothing)"; exit 1; } ;;
-  halt)   bash $C exec pkill -INT -f "examples/teleavatar_v2/main.py|ep_tool.py|safe_pose.py|enter_workspace.py|nav/goto.py" || true ;;
+  halt)   bash $C exec pkill -INT -f "examples/teleavatar_v2/main.py|examples/teleavatar_v2/zero.py|ep_tool.py|safe_pose.py|enter_workspace.py|nav/goto.py" || true ;;
   nav)    case "${2:-}" in
             odom)  docker exec -d $NAME /usr/local/bin/openpi-client-entrypoint.sh python /outputs/nav/odom_daemon.py; echo "odometry daemon started" ;;
             near)  bash $C exec python /outputs/nav/goto.py --near "${3:?waypoint}" ;;
@@ -63,7 +63,7 @@ case "${1:-}" in
   pose)   [ "${2:-}" = down ] && { [ -f $D/outputs/ds/down.npz ] || { echo "NO DOWN POSE YET: put the arms fully down once (VR or by hand), then press 记住放下位"; exit 2; }
             bash $C exec python /outputs/ws/safe_pose.py /outputs/ds/down.npz --ramp-s 10 ${ADAM_YES:+--yes}; exit; }
           set -- "$1" "$(resolve_hand "${2:-v1}")"; echo "hand: $2"
-          [ "${2:-}" = zero ] && { bash $C exec python examples/teleavatar_v2/zero.py; exit; }   # official zero.py pose
+          [ "${2:-}" = zero ] && { bash $C exec timeout -s INT 45 python examples/teleavatar_v2/zero.py || echo "ZERO POSE NOT REACHED in 45 s: arms did not follow. Is the robot in API mode (System Config -> Run mode = API)?"; exit; }   # official zero.py pose
           bash $C exec python /outputs/ws/safe_pose.py "$(start_file "${2:-v1}")" --ramp-s 10 ${ADAM_YES:+--yes} ;;
   run)    set -- "$1" "${2:-15}" "$(resolve_hand "${3:-v1}")"; echo "hand: $3"
           S=$2; case "${3:-v1}" in left) echo right ;; *) echo left ;; esac > $D/outputs/hold_arm.txt   # the arm that does not grasp keeps its pose
