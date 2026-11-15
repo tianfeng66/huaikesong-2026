@@ -32,7 +32,7 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="card" id="mapcard" style="background:var(--card)"><h2>实时地图 <button onclick="mapFull()" style="float:right;min-height:30px;padding:3px 12px">全屏</button></h2><div class="mut" id="mapinfo" style="margin:-4px 0 8px"></div>
 <svg id="map" viewBox="-560 -410 1120 680" onclick="mapClick(event)" style="width:100%;height:auto;max-height:86vh;border:1px solid var(--line);border-radius:8px;cursor:crosshair;display:block"></svg>
 <p class="mut" style="margin:8px 0 0">自己画的场地图，网格每格 50 厘米，数字是厘米。蓝色是桌子，彩色框是三个区，灰线是地上的胶带记号，十字圆圈是点位。梯形是机器人的底盘（宽的一头是车头，黑三角指向车头方向），虚线弧是手臂大约能够到的范围，橙色虚线是走过的轨迹。点地图任意位置可以读坐标。</p></div>
-<div class="card" style="padding:10px 14px"><b>用哪只手：</b> <select id="hand"><option value="right">右手（v2 模型）</option><option value="left">左手（v2 模型）</option><option value="v1">不指定（v1 旧模型）</option></select> <span class="mut">当前加载的模型：<b id="modelname" style="display:inline">—</b>。v2 模型要选左手或右手；v1 旧模型选「不指定」。抬手和抓取都会按这里的选择来。</span></div>
+<div class="card" style="padding:10px 14px"><b>用哪只手：</b> <select id="hand" onchange="HANDSET=true"><option value="v1" selected>不指定（v1 旧模型）</option><option value="right">右手（v2 模型）</option><option value="left">左手（v2 模型）</option></select> <button onclick="if(confirm('把后端切到 v1 旧模型？约 1 分钟，期间不能抓取。'))run('model','v1')" style="min-height:32px;padding:4px 10px">后端切到 v1</button> <button onclick="if(confirm('把后端切到 v2 新模型？约 1 分钟，期间不能抓取。'))run('model','v2')" style="min-height:32px;padding:4px 10px">后端切到 v2</button> <span class="mut">当前加载的模型：<b id="modelname" style="display:inline">—</b>。默认是 v1 旧模型。v1 选「不指定」；v2 要选左手或右手。如果这里的选择和后端加载的模型不配套，下面会出红字提醒。</span><div id="handwarn" class="bad" style="font-weight:600"></div><span></span></div>
 <div class="card" style="border:2px solid var(--pri)"><h2 style="font-size:17px">总流程（一键串起全部功能）</h2>
 <p class="mut" style="margin:0 0 8px">顺序：检查在 P0 → 抬手 → P1 → P2 → 平移到红区 P3 → 看沙包 → VLA 抓取 → 确认夹住（没夹住自动重抓，最多 2 次）→ 退到 P4 → 黄区 P5 停 12 秒 → 回绿区 P1 → P2 → 张开夹爪放下 → 退回 P1 → 回 P0。可以循环多轮。任何一步失败会停下并在下方「任务步骤」里标红。</p>
 <div class="row"><label class="mut">循环 <select id="loops"><option>1</option><option>2</option><option>3</option></select> 轮</label>
@@ -91,7 +91,7 @@ async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET'
 async function enter(){KEY=$('key').value.trim();WHO=$('who').value;try{await api('/api/state');sessionStorage.setItem('k',KEY);sessionStorage.setItem('w',WHO);show()}catch(e){$('gerr').textContent='口令不对'}}
 function show(){$('gate').hidden=true;$('app').hidden=false;loadMap();tick();setInterval(tick,1000)}
 async function tick(){try{const {j}=await api('/api/state');const q=j.quick;
- set('s_server',q.server,'运行中','没有运行');$('modelname').textContent=j.model||'?';set('s_client',q.client,'已连接','未启动');set('s_video',q.video,'在接收','未运行',true);
+ set('s_server',q.server,'运行中','没有运行');$('modelname').textContent=j.model||'?';{const isv1=(j.model||'').indexOf('v1')>=0,h=$('hand').value;$('handwarn').textContent=(isv1&&h!='v1')?'不配套：后端是 v1 模型，但这里选了左/右手。请选「不指定（v1 旧模型）」，或把后端切到 v2。':((!isv1&&h=='v1')?'不配套：后端是 v2 模型，但这里选了「不指定」。请选右手或左手，或把后端切到 v1。':'')}set('s_client',q.client,'已连接','未启动');set('s_video',q.video,'在接收','未运行',true);
  const busy=!!j.job.name;$('s_job').textContent=busy?`${j.job.label}（${j.job.who}，${j.job.sec} 秒）`:'空闲';$('s_job').className=busy?'warn':'ok';$('busy').textContent=busy?'执行中…':'';
  document.querySelectorAll('.steps button,.row button.move').forEach(b=>b.disabled=busy);
  const L=$('log'),atEnd=L.scrollTop+L.clientHeight>=L.scrollHeight-30;L.textContent=j.log.join('\n');if(atEnd)L.scrollTop=L.scrollHeight;
@@ -100,7 +100,7 @@ async function tick(){try{const {j}=await api('/api/state');const q=j.quick;
 function set(id,v,a,b,soft){const e=$(id);e.textContent=v?a:b;e.className=v?'ok':(soft?'mut':'bad')}
 function esc(s){return String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 
-let MAP=null,TRAIL=[],PICK=null;const PPM=200,SX=r=>r*PPM,SY=f=>-f*PPM;
+let HANDSET=false;let MAP=null,TRAIL=[],PICK=null;const PPM=200,SX=r=>r*PPM,SY=f=>-f*PPM;
 async function loadMap(){try{const {j}=await api('/api/map');MAP=j;const e=j.map.extent;$('map').setAttribute('viewBox',`${SX(e.right[0])} ${SY(e.forward[1])} ${(e.right[1]-e.right[0])*PPM} ${(e.forward[1]-e.forward[0])*PPM}`)}catch(e){}}
 function mapClick(ev){const svg=$('map'),pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());PICK={r:q.x/PPM,f:-q.y/PPM};drawMap(window._pose,window._now)}
 const T=(x,y,t,o)=>`<text x="${x}" y="${y}" font-size="${(o&&o.s)||22}" font-weight="${(o&&o.w)||600}" fill="${(o&&o.c)||'#111'}" text-anchor="${(o&&o.a)||'start'}">${t}</text>`;
