@@ -17,5 +17,10 @@ while true; do
     ss -ltn | grep -q ":8000 " && { log "client container down -> adam start"; /usr/local/bin/adam start >> $L 2>&1; }
     continue
   fi
+  # robot data stale for > 30 s while the robot answers ping: the bridge session is dead (robot was restarted) -> restart the client
+  age=$(python3 -c "import json,time;d=json.load(open('$D/outputs/nav_pose.json'));print(int(max(d.get('enc_age') or 0, time.time()-d.get('epoch',0))))" 2>/dev/null || echo 0)
+  if [ "${age:-0}" -gt 30 ] && [ $(( $(date +%s) - ${last_fix:-0} )) -gt 90 ] && ping -c1 -W1 192.168.31.27 >/dev/null 2>&1; then
+    last_fix=$(date +%s); log "robot data stale ${age}s -> restart client"; /usr/local/bin/adam stop >> $L 2>&1; touch $D/outputs/want_client; /usr/local/bin/adam start >> $L 2>&1; continue
+  fi
   docker exec adam-client pgrep -f nav/odom_daemon.py >/dev/null 2>&1 || { log "odometry daemon down -> start"; docker exec -d adam-client /usr/local/bin/openpi-client-entrypoint.sh python /outputs/nav/odom_daemon.py; }
 done

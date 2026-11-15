@@ -232,7 +232,19 @@ def quick():
         except Exception:
             return ""
     return {"server": bool(sh("ss -ltn | grep ':8000 '")), "client": "Up" in sh("docker ps --filter name=^adam-client$ --format '{{.Status}}'"),
-            "video": bool(sh("ss -uln | grep ':8890 '")), "load": sh("cut -d' ' -f1 /proc/loadavg")}
+            "video": bool(sh("ss -uln | grep ':8890 '")), "load": sh("cut -d' ' -f1 /proc/loadavg"),
+            "robot": bool(sh("ping -c1 -W1 192.168.31.27 >/dev/null 2>&1 && echo up")), "data_age": data_age(),
+            "watch": sh("tail -n 1 /root/adam-data/deploy/outputs/watch.log")[:120]}
+
+
+def data_age():
+    """Seconds since the robot last sent wheel data (None = never / unknown). This is the real 'is the robot talking to us' signal."""
+    p = jread(NAVDIR + "/nav_pose.json")
+    if not p or p.get("src") != "odom":
+        return None
+    if time.time() - p.get("epoch", 0) > 3 or p.get("enc_age") is None:
+        return 9999
+    return round(float(p["enc_age"]), 1)
 
 
 class H(BaseHTTPRequestHandler):

@@ -9,6 +9,7 @@ h1{font-size:18px;margin:0;flex:1}main{max-width:1500px;margin:0 auto;padding:16
 h2{font-size:15px;margin:0 0 10px}.mut{color:var(--mut);font-size:13px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .tile{border:1px solid var(--line);border-radius:8px;padding:10px}.tile b{display:block;font-size:16px}
+.pill{border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;border:1px solid}.pill.g{background:#f0fdf4;color:#15803d;border-color:#86efac}.pill.r{background:#fef2f2;color:#b91c1c;border-color:#fca5a5}
 .ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
 .steps{display:grid;gap:8px}.step{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px}
 .step .n{width:26px;height:26px;border-radius:50%;background:#eef2ff;color:var(--pri);display:grid;place-items:center;font-weight:700;flex:none}
@@ -24,7 +25,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px
 dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:420px}dialog::backdrop{background:rgba(0,0,0,.4)}
 #gate{max-width:380px;margin:80px auto}
 </style></head><body>
-<header><h1>Adam2.0 控制台 <span class="mut">B70 → TA2</span></h1><span id="busy" class="mut"></span><button id="stop" onclick="stopAll()">停止</button></header>
+<header><h1>Adam2.0 控制台 <span class="mut">B70 → TA2</span></h1><span id="lk" class="row" style="gap:6px"></span><span id="busy" class="mut"></span><button id="stop" onclick="stopAll()">停止</button></header>
 <div id="gate" class="card" hidden><h2>进入控制台</h2><p class="mut">输入队伍口令，选择你的名字。</p>
 <div class="row"><input id="key" type="password" placeholder="口令" style="flex:1"><select id="who"><option>吕志远</option><option>李利伟</option><option>田丰</option><option>梁峥</option><option>ktz03</option><option>唐连杰</option></select></div>
 <p><button class="pri" onclick="enter()">进入</button> <span id="gerr" class="bad"></span></p></div>
@@ -106,7 +107,7 @@ async function trainTick(){try{const d=await api('/api/train');if(!d||!d.status)
  h+=`<line x1="${L}" x2="${L}" y1="${T}" y2="${H-B}" stroke="#9ca3af"/><line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="#9ca3af"/><polyline fill="none" stroke="#2563eb" stroke-width="2" points="${c.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/>`;
  const l=c[c.length-1];h+=`<circle cx="${X(l[0])}" cy="${Y(l[1])}" r="4" fill="#2563eb"/>`;$('trainsvg').innerHTML=h}catch(e){}}
 function show(){trainTick();setInterval(trainTick,30000);$('gate').hidden=true;$('app').hidden=false;loadMap();tick();setInterval(tick,1000)}
-async function tick(){try{const {j}=await api('/api/state');const q=j.quick;
+async function tick(){try{const {j}=await api('/api/state');const q=j.quick;(function(){const P=(ok,t)=>`<span class="pill ${ok?'g':'r'}">${ok?'●':'✕'} ${t}</span>`;const da=q.data_age,dok=da!==null&&da<2;$('lk').innerHTML=P(q.robot,'机器人'+(q.robot?'在线':'离线'))+P(dok,dok?'数据正常':(da===null?'数据未知':(da>=9999?'数据断开':'数据断开 '+Math.round(da)+' 秒')))+P(q.server,'模型')+P(q.client,'客户端');if(window._lk!==undefined&&window._lk&&!(q.robot&&dok))say('注意，机器人连接断开');window._lk=q.robot&&dok})();
  set('s_server',q.server,'运行中','没有运行');$('modelname').textContent=j.model||'?';{const isv1=(j.model||'').indexOf('v1')>=0,h=$('hand').value;$('handwarn').textContent=(isv1&&h!='v1')?'不配套：后端是 v1 模型，但这里选了左/右手。请选「不指定（v1 旧模型）」，或把后端切到 v2。':((!isv1&&h=='v1')?'不配套：后端是 v2 模型，但这里选了「不指定」。请选右手或左手，或把后端切到 v1。':'')}set('s_client',q.client,'已连接','未启动');set('s_video',q.video,'在接收','未运行',true);
  const busy=!!j.job.name;$('s_job').textContent=busy?`${j.job.label}（${j.job.who}，${j.job.sec} 秒）`:'空闲';$('s_job').className=busy?'warn':'ok';$('busy').textContent=busy?'执行中…':'';
  document.querySelectorAll('.steps button,.row button.move').forEach(b=>b.disabled=busy);
