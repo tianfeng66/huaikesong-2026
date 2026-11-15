@@ -4,120 +4,142 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Adam2.0 · 危境取物 | 怀客松 2026</title>
-<meta name="description" content="怀客松 2026「旷维杯」具身智能赛道 Adam2.0 队项目介绍：VLA 管手，程序管腿。">
+<meta name="description" content="Adam2.0：替人进危险区取物的移动操作机器人。上肢交给 VLA 模型，底盘和流程交给程序，关键步骤由人确认。">
 <style>
-:root{--ink:#1a1a1a;--sub:#5c6470;--line:#e3e6ea;--bg:#fff;--navy:#12305a;--red:#d32f2f;--yellow:#f9a825;--green:#2e7d32;--soft:#f5f7fa}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 -apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}
-.wrap{max-width:760px;margin:0 auto;padding:0 18px}
-header{background:var(--navy);color:#fff;padding:44px 0 36px}
-header .eyebrow{font-size:13px;letter-spacing:.08em;opacity:.8}
-h1{font-size:30px;line-height:1.3;margin:10px 0 8px}
-header p{margin:0;opacity:.92}
-section{padding:30px 0;border-bottom:1px solid var(--line)}
-h2{font-size:20px;margin:0 0 14px;padding-left:10px;border-left:4px solid var(--navy)}
-p{margin:0 0 10px}
-.zones{display:flex;gap:6px;margin:14px 0 8px}
-.zones div{flex:1;padding:12px 8px;border-radius:6px;font-size:14px;line-height:1.5;color:#fff}
-.zones b{display:block;font-size:15px}
-.z-r{background:var(--red)}.z-y{background:var(--yellow);color:var(--ink)!important}.z-g{background:var(--green)}
-.cards{display:grid;grid-template-columns:1fr;gap:10px}
-.card{background:var(--soft);border-radius:8px;padding:14px 16px}
-.card h3{margin:0 0 4px;font-size:16px}
-.card .tag{display:inline-block;font-size:12px;padding:0 8px;border-radius:10px;background:var(--navy);color:#fff;margin-left:6px;vertical-align:2px}
-.card .tag.p{background:#757575}
-.nums{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.num{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
-.num b{display:block;font-size:24px;color:var(--navy);line-height:1.3}
-.num span{font-size:13px;color:var(--sub)}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--sub);font-weight:500;border-bottom:2px solid var(--ink)}
-.note{font-size:13px;color:var(--sub)}
-.video{border:1px dashed #b8bec7;border-radius:8px;padding:34px 16px;text-align:center;color:var(--sub);background:var(--soft)}
-.vids{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-figure{margin:0}
-video{width:100%;aspect-ratio:544/960;border-radius:8px;background:#000;display:block}
-figcaption{font-size:13px;color:var(--sub);line-height:1.6;margin-top:6px}
-figcaption b{display:block;color:var(--ink);font-size:14px}
-footer{padding:26px 0 40px;font-size:13px;color:var(--sub)}
-@media(min-width:640px){h1{font-size:38px}.cards{grid-template-columns:repeat(3,1fr)}.nums{grid-template-columns:repeat(4,1fr)}}
+:root{--ink:#14181f;--sub:#5b6472;--line:#e4e7ec;--bg:#fafbfc;--navy:#0f2747;--accent:#1f6feb;--red:#d32f2f;--yellow:#f2a900;--green:#2e7d32}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 -apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+header{background:var(--navy);color:#fff;overflow:hidden}
+.hero{display:grid;grid-template-columns:1fr;gap:8px;align-items:end;padding-top:40px}
+.hero .eyebrow{font-size:13px;letter-spacing:.1em;opacity:.7}
+h1{font-size:34px;line-height:1.25;margin:12px 0 14px;font-weight:700;letter-spacing:.01em}
+.hero p{margin:0 0 22px;opacity:.9;max-width:30em}
+.hero img{display:block;width:100%;max-width:300px;max-height:440px;object-fit:cover;object-position:top;margin:0 auto;border-radius:14px 14px 0 0}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
+.tags span{font-size:13px;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:2px 12px}
+section{padding:44px 0;border-bottom:1px solid var(--line)}
+.kicker{font-size:13px;letter-spacing:.14em;color:var(--accent);font-weight:600;margin-bottom:6px}
+h2{font-size:25px;line-height:1.35;margin:0 0 18px}
+p{margin:0 0 12px}
+.three{display:grid;grid-template-columns:1fr;gap:12px;margin-top:8px}
+.three div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.three b{display:block;font-size:17px;margin-bottom:2px}
+.three span{color:var(--sub);font-size:15px}
+.zones{display:flex;gap:4px;margin:18px 0 6px;font-size:14px;text-align:center}
+.zones div{flex:1;padding:10px 6px;color:#fff;line-height:1.45}
+.zones div:first-child{border-radius:8px 0 0 8px}.zones div:last-child{border-radius:0 8px 8px 0}
+.vids{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+figure{margin:0}video{width:100%;aspect-ratio:544/960;border-radius:12px;background:#000;display:block}
+figcaption{font-size:14px;color:var(--sub);line-height:1.6;margin-top:8px}figcaption b{display:block;color:var(--ink);font-size:15px}
+.layer{display:grid;grid-template-columns:56px 1fr;gap:16px;padding:22px 0;border-top:1px solid var(--line)}
+.layer:first-of-type{border-top:0;padding-top:4px}
+.layer .no{font-size:34px;font-weight:700;color:#c3ccd8;line-height:1}
+.layer h3{margin:0 0 2px;font-size:20px}.layer .q{color:var(--sub);font-size:15px;margin-bottom:10px}
+.layer ul{margin:0;padding-left:1.1em}.layer li{margin-bottom:4px}
+.nums{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+.num{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.num b{display:block;font-size:22px;color:var(--navy);line-height:1.3}.num span{font-size:13px;color:var(--sub)}
+.note{font-size:14px;color:var(--sub)}
+.todo{background:#fff8e6;border:1px solid #f3d999;border-radius:10px;padding:12px 16px;font-size:15px}
+footer{padding:28px 0 44px;font-size:13px;color:var(--sub)}
+@media(min-width:700px){h1{font-size:44px}.hero{grid-template-columns:1.5fr 1fr;padding-top:56px}.hero img{max-width:none}.three{grid-template-columns:repeat(3,1fr)}.nums{grid-template-columns:repeat(4,1fr)}.layer{grid-template-columns:80px 1fr}.layer .no{font-size:46px}}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-  <div class="eyebrow">怀客松 2026「旷维杯」具身智能赛道 · Adam2.0 队</div>
-  <h1>危境取物：VLA 管手，程序管腿</h1>
-  <p>让机器人听一句指令，从干扰物里找到红色沙包，抓起来，按规定路线送到安全区。</p>
+<header><div class="wrap hero">
+  <div>
+    <div class="eyebrow">怀客松 2026「旷维杯」具身智能赛道 · Adam2.0 队</div>
+    <h1>替人进危险区，<br>把东西取回来</h1>
+    <p>Adam 是一台听指令干活的移动操作机器人：自己走过去，从杂物里抓起目标，按规定路线带回来。关键步骤先问人，人点头才继续。</p>
+    <div class="tags"><span>灵御 TA2 双臂机器人</span><span>π0.5 视觉-语言-动作模型</span><span>Intel B70 本地推理</span></div>
+  </div>
+  <img src="media/ta2.jpg" alt="灵御 TA2 双臂移动机器人">
 </div></header>
 
 <div class="wrap">
 
 <section>
-  <h2>赛题</h2>
-  <p>灵御 TA2 轮式双臂机器人要完成一趟"危境取物"：</p>
+  <div class="kicker">解决什么问题</div>
+  <h2>有些地方，人不该进去；有些操作，机器不该自己做主</h2>
+  <div class="three">
+    <div><b>人不用进去</b><span>有污染、有危险的区域，由机器人进去取物，出来先洗消。</span></div>
+    <div><b>东西抓得住</b><span>目标混在瓶瓶罐罐里，位置不固定，相机还没有深度信息。</span></div>
+    <div><b>每一步可确认</b><span>进入、抓取、返回、放置，都能停下来等人确认，有记录可查。</span></div>
+  </div>
   <div class="zones">
-    <div class="z-r"><b>红区</b>从桌上的干扰物中抓起红色沙包</div>
-    <div class="z-y"><b>黄区</b>停 10–15 秒，模拟洗消</div>
-    <div class="z-g"><b>绿区</b>放到桌上，或交到人手里</div>
+    <div style="background:var(--red)"><b>红区</b><br>从干扰物中取沙包</div>
+    <div style="background:var(--yellow);color:var(--ink)"><b>黄区</b><br>停 10–15 秒洗消</div>
+    <div style="background:var(--green)"><b>绿区</b><br>放到桌上或交给人</div>
   </div>
-  <p class="note">相机没有深度信息；长程任务必须用 VLA 模型，过程中不能人工干预。</p>
+  <p class="note">这是比赛的任务「危境取物」，也是我们验证这套做法的场地。</p>
 </section>
 
 <section>
-  <h2>我们的做法：上肢和底盘分开管</h2>
-  <div class="cards">
-    <div class="card"><h3>手臂<span class="tag">VLA</span></h3>伸手、抓、抬、放，由 π0.5 视觉-语言-动作模型看着画面直接生成。按一句指令选左手或右手。</div>
-    <div class="card"><h3>底盘<span class="tag p">程序</span></h3>遥操作走一遍关键点位，用轮子数据建出场地点位图，机器人按点位行驶。</div>
-    <div class="card"><h3>流程<span class="tag p">程序</span></h3>任务编排程序记住做到第几步，按顺序调用底盘和手臂，并负责黄区计时。</div>
-  </div>
-  <p style="margin-top:14px">为什么这样分：相机没有深度，抓取只能让模型从画面里学；模型数不了秒，计时交给程序；底盘走定点比让模型开车稳，出错好查。</p>
-</section>
-
-<section>
-  <h2>数据与训练</h2>
-  <div class="nums">
-    <div class="num"><b>453 + 207</b><span>两轮自采遥操作示范（条）</span></div>
-    <div class="num"><b>4 × A100</b><span>云端训练</span></div>
-    <div class="num"><b>16,000</b><span>V3 训练步数</span></div>
-    <div class="num"><b>Intel B70</b><span>本地实时推理</span></div>
-  </div>
-  <p style="margin-top:14px">48 小时内打通了全链路：遥操作采集 → 数据筛选 → 云端训练 → 本地部署 → 真机运行。</p>
-</section>
-
-<section>
-  <h2>四个模型版本</h2>
-  <table>
-    <tr><th>版本</th><th>是什么</th><th>数据</th></tr>
-    <tr><td><b>P0.5</b></td><td>官方 π0.5 预训练底座</td><td>官方数据</td></tr>
-    <tr><td><b>V1</b></td><td>第一版抓取模型，只用右手；11-15 上午首次在真机运行</td><td>453 条</td></tr>
-    <tr><td><b>V2</b></td><td>左右手都会，按指令选手；只保留完整的"找-下-夹-移"片段</td><td>98 条</td></tr>
-    <tr><td><b>V3</b></td><td>数据加量，并修正"不干活的那只手被乱指挥"的数据问题</td><td>207 条（右 95，左 112）</td></tr>
-  </table>
-  <p class="note" style="margin-top:10px">三个版本都从同一个官方底座微调，互不继承。</p>
-</section>
-
-<section>
-  <h2>一个排障故事</h2>
-  <p>真机上出现"右手抓、左臂往下掉"。我们回到数据里查，发现录右手时，闲着的左臂记录下来的"指令"和它的真实位置差了约 0.8 弧度，模型把这个学了进去。</p>
-  <p>修法分两层：数据里把闲手的指令改成它的真实位置，重新训练（V3）；部署时让不抓的那只手保持原位。</p>
-</section>
-
-<section>
-  <h2>演示视频</h2>
+  <div class="kicker">看它干活</div>
+  <h2>两段现场实拍</h2>
   <div class="vids">
     <figure><video controls playsinline muted preload="none" poster="media/demo01.jpg" src="media/demo01_8x.mp4"></video>
-      <figcaption><b>演示 01 · 持物搬运</b>夹着红色沙包在场地各区之间移动，全程没有掉落。8 倍速，原片约 5 分钟。</figcaption></figure>
+      <figcaption><b>持物搬运</b>夹着沙包在各区之间移动，全程没有掉落。</figcaption></figure>
     <figure><video controls playsinline muted preload="none" poster="media/demo02.jpg" src="media/demo02_8x.mp4"></video>
-      <figcaption><b>演示 02 · 空手出发，取物后搬运</b>空手到红区桌前，从水瓶等干扰物旁抓起沙包，再带着它移动。8 倍速，原片约 4 分半。</figcaption></figure>
+      <figcaption><b>空手出发，取物后搬运</b>到红区桌前，从水瓶旁抓起沙包，再带着走。</figcaption></figure>
   </div>
-  <p class="note">手臂动作由 π0.5 模型生成，底盘按程序点位行驶。现场实拍，未剪辑，仅加速。</p>
+  <p class="note" style="margin-top:12px">8 倍速，未剪辑。手臂动作由 π0.5 模型生成，底盘按程序点位行驶。</p>
 </section>
 
 <section>
-  <h2>当前进度</h2>
-  <p>模型已在真机上运行；整套流程正在现场联调，抓取成功率还没有成规模的统计，结果以现场演示为准。</p>
-  <p class="note">更新于 2026-11-16</p>
+  <div class="kicker">怎么做到的</div>
+  <h2>四层，从下往上搭</h2>
+
+  <div class="layer"><div class="no">01</div><div>
+    <h3>工程层</h3><div class="q">让机器人走得到、抓得着</div>
+    <ul>
+      <li><b>上肢和底盘分开管。</b>手臂的伸、抓、抬、放交给 π0.5 模型；底盘按标好的点位走。两者在"桌前工作区"交接。</li>
+      <li><b>点位靠走一遍标出来。</b>遥操作沿地面记号走一圈，按键记录 6 个点位；一次回环的闭合误差 4.5 cm。</li>
+      <li><b>数据自己采。</b>VR 遥操作，第三版共 207 段示范，右手 95 段、左手 112 段。</li>
+    </ul>
+  </div></div>
+
+  <div class="layer"><div class="no">02</div><div>
+    <h3>软件层</h3><div class="q">让人指挥得动、看得明白</div>
+    <ul>
+      <li><b>任务编排。</b>一趟取物拆成 20 步，记住做到哪一步；没夹住会重抓，断线会等重连，可以从任意一步接着走。</li>
+      <li><b>语音助手 Adam。</b>叫它名字，说"取沙包"。会动的指令先复述，"停"立即生效。</li>
+      <li><b>两种模式。</b>操作票模式：进红区、抓取、返回、洗消、放置前逐一确认，30 秒没人确认就自动返回。展示模式：一口气走完。</li>
+    </ul>
+  </div></div>
+
+  <div class="layer"><div class="no">03</div><div>
+    <h3>科学层</h3><div class="q">数字说话，说不清的就做实验</div>
+    <ul>
+      <li><b>本地推理提速近一半。</b>同一模型、同一输入，在 Intel B70 上单次推理中位数从 187 ms 降到 98 ms；动作输出与优化前相差不到 0.06°。</li>
+      <li><b>查出并修掉一个数据问题。</b>录右手时，闲着的左臂记录的指令与真实位置相差约 0.8 弧度，模型学到后表现为"左臂下垂"。修正数据后重新训练。</li>
+      <li><b>待验证的假设。</b>底盘落位和手臂起始姿态对齐，能让抓取更稳。需要有无对齐的对照实验来支持。</li>
+    </ul>
+    <div class="nums">
+      <div class="num"><b>187 → 98 ms</b><span>B70 单次推理中位数</span></div>
+      <div class="num"><b>4.5 cm</b><span>点位回环闭合误差</span></div>
+      <div class="num"><b>207 段</b><span>第三版训练示范</span></div>
+      <div class="num"><b>4 × A100</b><span>云端训练</span></div>
+    </div>
+  </div></div>
+
+  <div class="layer"><div class="no">04</div><div>
+    <h3>应用层</h3><div class="q">从赛场走向工业现场</div>
+    <ul>
+      <li><b>操作票。</b>电力等行业的现场作业按"工作票、操作票"逐项执行、逐项确认。我们的"步骤—前置条件—动作—记录"和它是同一种结构。</li>
+      <li><b>巡检与取放。</b>同一套框架可以换成"到点位看一眼""取回样品"这类任务。</li>
+    </ul>
+    <p class="note" style="margin-top:10px">这一层是设想，目前只在赛场任务上验证过。</p>
+  </div></div>
+</section>
+
+<section>
+  <div class="kicker">现在到哪一步</div>
+  <h2>如实说</h2>
+  <p>模型已在真机上运行，抓取和搬运有现场录像。整趟任务的自动串联正在联调，抓取成功率还没有成规模的统计。</p>
+  <div class="todo">结果以现场演示为准。这一页会随测试更新。</div>
+  <p class="note" style="margin-top:12px">更新于 2026-11-16</p>
 </section>
 
 </div>
