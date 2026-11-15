@@ -377,13 +377,15 @@ def voice_op(text, who):
             return {"say": voice_say(f"将要执行{name}，机器人会运动。请确认急停有人守着，然后说确认。", "ask"), "action": "ask", "pending": name}
     if any(k in t for k in ("演示", "视频", "看看效果", "放电影", "放一下")):
         return {"say": voice_say("好，给你看两段真机演示，八倍速播放。左边是持物搬运，右边是空手出发、取物后搬运。", "kb"), "action": "video"}
+    hits = wiki_search(t, 2)
+    wiki_ans = lambda h: {"say": voice_say(f"我在项目资料里查到，{h['title'].split(' › ')[-1]}：{wiki_brief(h['text'], t)}", "kb"), "action": "wiki", "hits": [{k: x[k] for k in ("id", "doc", "title", "score")} for x in hits]}
+    if hits and len(t) >= 6 and (hits[0]["score"] >= 0.45 or (hits[0]["score"] >= 0.28 and any(k in t for k in ("多少", "多久", "多大", "几", "哪天", "什么时候")))):        # a specific question the documents answer well beats the 14 canned answers
+        return wiki_ans(hits[0])
     for keys, ans in KB:
         if any(k.lower() in t.lower() for k in keys):
             return {"say": voice_say(ans, "kb"), "action": "kb"}
-    hits = wiki_search(t, 2)
     if hits and hits[0]["score"] >= 0.25:
-        h = hits[0]
-        return {"say": voice_say(f"我在项目资料里查到，{h['title'].split(' › ')[-1]}：{wiki_brief(h['text'], t)}", "kb"), "action": "wiki", "hits": [{k: x[k] for k in ("id", "doc", "title", "score")} for x in hits]}
+        return wiki_ans(hits[0])
     return {"say": voice_say("这个我还不会。你可以问我项目的事，比如赛题、做法、模型、数据；也可以让我指挥机器人：取沙包、巡航、抬手、放下手臂、检查连接、停。"), "action": None}
 
 
