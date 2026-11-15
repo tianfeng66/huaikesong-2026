@@ -53,7 +53,7 @@ def main():
 
     def send(vx, vy):
         if pub is not None:
-            pub.publish(Float32MultiArray(data=[float(vx), float(vy), 0.0]))
+            pub.publish(Float32MultiArray(data=[float(-vy), float(vx), 0.0]))   # topic order is [lateral(+right), forward, yaw], same as nav/goto.py; vy here is +left
 
     def stop():
         for _ in range(5):
