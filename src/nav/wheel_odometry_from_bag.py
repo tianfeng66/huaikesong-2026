@@ -40,11 +40,11 @@ for wt, wp, ct, cv, jt, jv, ev in data:
     idx = np.clip(np.searchsorted(ct, jt), 0, len(ct) - 1)        # the target published just before each wheel command
     ok = np.abs(ct[idx] - jt) < 0.05
     A.append(cv[idx][ok]); B.append(jv[ok])
-A = np.vstack(A); B = np.vstack(B); mov = np.abs(A).sum(1) > 1e-3
-Jt, *_ = np.linalg.lstsq(A[mov], B[mov], rcond=None)
+A = np.vstack(A) if A else np.zeros((0, 3)); B = np.vstack(B) if B else np.zeros((0, 3)); mov = np.abs(A).sum(1) > 1e-3
+Jt = np.linalg.lstsq(A[mov], B[mov], rcond=None)[0] if mov.sum() > 10 else np.zeros((3, 3))
 J_CAL = np.array([[-4.971, 8.655, 4.039], [-5.027, -8.605, 4.039], [9.998, -0.05, 4.039]])  # calibrated 11-15 from rec 084734 + 083740
 J = Jt.T if abs(np.linalg.det(Jt)) > 1.0 else J_CAL; Jt = J.T; Jinv = np.linalg.inv(J)
-resid = B[mov] - A[mov] @ Jt; r2 = 1 - (resid ** 2).sum(0) / ((B[mov] - B[mov].mean(0)) ** 2).sum(0)
+resid = B[mov] - A[mov] @ Jt; r2 = 1 - (resid ** 2).sum(0) / (((B[mov] - B[mov].mean(0)) ** 2).sum(0) + 1e-9) if mov.sum() > 10 else np.zeros(3)
 wt, wp, ct, cv, jt, jv, ev = data[0]
 dwp = np.diff(wp, axis=0); P8 = 8 * np.pi; dwp -= P8 * np.round(dwp / P8)   # encoders wrap every 8*pi rad
 tw = dwp @ Jinv.T                               # per-sample body increments [lateral, forward, yaw]
@@ -66,8 +66,9 @@ for t, k in ev:
                          turn_deg=round(float(np.degrees(b[2] - a[2])), 1), heading_end_deg=round(float(np.degrees(b[2])), 1),
                          commanded_cm_deg=[round(float(x), 1) for x in (cmd_int(start, t) * [100, 100, 57.3])]))
         start = None
+marks = [dict(t=round(t - wt[0], 1), right_cm=round(float(at(t)[0]) * 100, 1), forward_cm=round(float(at(t)[1]) * 100, 1), heading_deg=round(float(np.degrees(at(t)[2])), 1)) for t, k in ev if k == "X"]
 step = max(1, len(pose) // 800)
 res = dict(J=J.round(3).tolist(), r2=r2.round(5).tolist(), fit_samples=int(mov.sum()), cmd_abs_max=np.abs(A).max(0).round(3).tolist(),
-           segments=segs, final=dict(lateral_cm=round(pose[-1, 0] * 100, 1), forward_cm=round(pose[-1, 1] * 100, 1), heading_deg=round(float(np.degrees(pose[-1, 2])), 1)),
+           segments=segs, marks=marks, final=dict(lateral_cm=round(pose[-1, 0] * 100, 1), forward_cm=round(pose[-1, 1] * 100, 1), heading_deg=round(float(np.degrees(pose[-1, 2])), 1)),
            track=[[round(float(wt[i] - wt[0]), 2), round(pose[i, 0] * 100, 1), round(pose[i, 1] * 100, 1), round(float(np.degrees(pose[i, 2])), 1)] for i in range(0, len(pose), step)])
 json.dump(res, open(out, "w")); res.pop("track"); print(json.dumps(res, indent=1))
