@@ -126,25 +126,22 @@
   }
  },
  "map": {
-  "_note": "Zones measured from a rectified phone photo (yellow square = 1 m ruler). Origin P5 is assumed at (0.55 m from the yellow square's green-side edge, 0.50 m from its wall-side edge): +-15 cm until measured with a tape. Units m.",
-  "floor_image": {
-   "file": "floor.jpg",
-   "px_per_m": 160,
-   "origin_px": [
-    616,
-    592
+  "_note": "Hand-built vector map. Geometry measured from a rectified phone photo (yellow square = 1 m ruler); origin P5 assumed 0.55 m from the yellow square's green-side edge and 0.50 m from its wall-side edge (+-15 cm until taped). Units m: right = along the wall towards red, forward = towards the wall.",
+  "extent": {
+   "right": [
+    -2.8,
+    2.8
    ],
-   "crop_px": [
-    236,
-    372,
-    1010,
-    700
+   "forward": [
+    -1.35,
+    2.05
    ]
   },
+  "wall_forward": 1.9,
   "zones": [
    {
-    "name": "黄区",
-    "color": "#eab308",
+    "name": "黄区 1×1",
+    "color": "#ca8a04",
     "right": [
      -0.55,
      0.45
@@ -155,8 +152,8 @@
     ]
    },
    {
-    "name": "绿区",
-    "color": "#16a34a",
+    "name": "绿区 2×1",
+    "color": "#15803d",
     "right": [
      -2.175,
      -0.2
@@ -167,8 +164,8 @@
     ]
    },
    {
-    "name": "红区",
-    "color": "#dc2626",
+    "name": "红区 2×1",
+    "color": "#b91c1c",
     "right": [
      0.15,
      2.15
@@ -179,7 +176,91 @@
     ]
    }
   ],
-  "tables": [],
-  "robot_radius_m": 0.34
+  "tables": [
+   {
+    "name": "绿区桌",
+    "right": [
+     -2.16,
+     -0.6
+    ],
+    "forward": [
+     0.9,
+     1.5
+    ]
+   },
+   {
+    "name": "中间桌（灯架）",
+    "right": [
+     -0.6,
+     0.62
+    ],
+    "forward": [
+     1.2,
+     1.8
+    ]
+   },
+   {
+    "name": "红区桌（沙包）",
+    "right": [
+     0.62,
+     2.2
+    ],
+    "forward": [
+     0.76,
+     1.36
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "name": "红区地面记号",
+    "points": [
+     [
+      0.81,
+      0.58
+     ],
+     [
+      1.18,
+      0.01
+     ],
+     [
+      1.62,
+      0.54
+     ]
+    ]
+   },
+   {
+    "name": "绿区地面记号",
+    "points": [
+     [
+      -1.38,
+      0.75
+     ],
+     [
+      -0.66,
+      0.73
+     ]
+    ]
+   }
+  ],
+  "robot_shape": [
+   [
+    -0.35,
+    0.22
+   ],
+   [
+    0.35,
+    0.22
+   ],
+   [
+    0.17,
+    -0.4
+   ],
+   [
+    -0.17,
+    -0.4
+   ]
+  ],
+  "arm_reach_m": 0.65
  }
 }

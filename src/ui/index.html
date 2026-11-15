@@ -4,7 +4,7 @@
 :root{--bg:#f6f7f9;--card:#fff;--ink:#16181d;--mut:#6b7280;--line:#e5e7eb;--ok:#15803d;--bad:#b91c1c;--warn:#a16207;--pri:#1d4ed8}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
 header{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-h1{font-size:18px;margin:0;flex:1}main{max-width:1080px;margin:0 auto;padding:16px;display:grid;gap:14px}
+h1{font-size:18px;margin:0;flex:1}main{max-width:1500px;margin:0 auto;padding:16px;display:grid;gap:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
 h2{font-size:15px;margin:0 0 10px}.mut{color:var(--mut);font-size:13px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
@@ -29,6 +29,9 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="row"><input id="key" type="password" placeholder="口令" style="flex:1"><select id="who"><option>吕志远</option><option>李利伟</option><option>田丰</option><option>梁峥</option><option>ktz03</option><option>唐连杰</option></select></div>
 <p><button class="pri" onclick="enter()">进入</button> <span id="gerr" class="bad"></span></p></div>
 <main id="app" hidden>
+<div class="card" id="mapcard" style="background:var(--card)"><h2>实时地图 <button onclick="mapFull()" style="float:right;min-height:30px;padding:3px 12px">全屏</button></h2><div class="mut" id="mapinfo" style="margin:-4px 0 8px"></div>
+<svg id="map" viewBox="-560 -410 1120 680" onclick="mapClick(event)" style="width:100%;height:auto;max-height:86vh;border:1px solid var(--line);border-radius:8px;cursor:crosshair;display:block"></svg>
+<p class="mut" style="margin:8px 0 0">自己画的场地图，网格每格 50 厘米，数字是厘米。蓝色是桌子，彩色框是三个区，灰线是地上的胶带记号，十字圆圈是点位。梯形是机器人的底盘（宽的一头是车头，黑三角指向车头方向），虚线弧是手臂大约能够到的范围，橙色虚线是走过的轨迹。点地图任意位置可以读坐标。</p></div>
 <div class="banner"><b>安全：</b>橙色按钮会让机器人动，点之前必须有人守着急停。页面或网络卡住时，直接拍急停，程序不会因为断网而停。同一时间只能执行一个命令。</div>
 <div class="card"><h2>状态</h2><div class="tiles">
 <div class="tile">模型服务<b id="s_server">—</b></div><div class="tile">客户端（连机器人）<b id="s_client">—</b></div>
@@ -41,9 +44,7 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="step"><div class="n">5</div><div class="d"><b>看沙包（只看不动）</b><span class="mut">日志里出现 on target 表示沙包在工作区。需要视频推流到 B70。</span></div><select id="wsec"><option value="20">20 秒</option><option value="60">60 秒</option></select><button onclick="run('watch',wsec.value)">开始看</button></div>
 <div class="step"><div class="n">6</div><div class="d"><b>模型抓取（VLA）</b><span class="mut">指令：Pick up the red sandbag. 到时间自动停。</span></div><select id="rsec"><option value="15">15 秒</option><option value="30">30 秒</option><option value="45">45 秒</option></select><button class="move" onclick="move('run',rsec.value)">开始抓</button></div>
 </div></div>
-<div class="card"><h2>实时地图 <span class="mut" id="mapinfo"></span></h2>
-<svg id="map" viewBox="236 372 774 328" onclick="mapClick(event)" style="width:100%;height:auto;background:#111;border:1px solid var(--line);border-radius:8px;cursor:crosshair"></svg>
-<p class="mut">底图是把现场照片拉正后的真实比例地面图（黄框 = 1 米）。十字是点位，橙色圆是机器人，黄虚线是走过的轨迹。<b>点一下地图任意位置</b>，会显示那里的坐标，可以用来量距离。墙和桌子在图的上方。机器人停车点在黄框里的位置目前是按照片估的，误差约 15 厘米，量一下左前轮到黄框边线的距离发给助手即可对齐。</p></div>
+
 <div class="card"><h2>底盘定点行驶 <span class="mut">原点 = 黄区停车记号；全程面朝墙，只平移</span></h2>
 <div class="row"><select id="nwp"><option value="P5">P5 黄区</option><option value="P0">P0 绿区远位</option><option value="P2">P2 绿区工作位</option><option value="P4">P4 红区远位</option><option value="P3">P3 红区工作位</option></select>
 <button onclick="run('navwhere')">现在在哪</button><button onclick="run('navplan',nwp.value)">预览路线（不动）</button><button class="move" onclick="move('navgo',nwp.value)">开过去</button>
@@ -76,24 +77,33 @@ async function tick(){try{const {j}=await api('/api/state');const q=j.quick;
 function set(id,v,a,b,soft){const e=$(id);e.textContent=v?a:b;e.className=v?'ok':(soft?'mut':'bad')}
 function esc(s){return String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 
-let MAP=null,TRAIL=[],FLOOR=null,PICK=null,PPM=160,OX=616,OY=592;const SX=r=>OX+r*PPM,SY=f=>OY-f*PPM;
-async function loadMap(){try{const {j}=await api('/api/map');MAP=j;const fi=j.map&&j.map.floor_image;if(fi){PPM=fi.px_per_m;OX=fi.origin_px[0];OY=fi.origin_px[1];const c=fi.crop_px;$('map').setAttribute('viewBox',`${c[0]} ${c[1]} ${c[2]-c[0]} ${c[3]-c[1]}`);
- const r=await fetch('/api/floor',{headers:{'X-Key':KEY}});if(r.ok){FLOOR=URL.createObjectURL(await r.blob())}}}catch(e){}}
-function mapClick(ev){const svg=$('map'),pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());PICK={r:(q.x-OX)/PPM,f:(OY-q.y)/PPM};drawMap(window._pose,window._now)}
-function drawMap(pose,now){window._pose=pose;window._now=now;if(!MAP||!MAP.map)return;const m=MAP.map;let h='';
- if(FLOOR)h+=`<image href="${FLOOR}" x="0" y="0" width="1216" height="832" opacity=".92"/>`;
- for(const z of m.zones){h+=`<rect x="${SX(z.right[0])}" y="${SY(z.forward[1])}" width="${(z.right[1]-z.right[0])*PPM}" height="${(z.forward[1]-z.forward[0])*PPM}" fill="${z.color}" fill-opacity=".10" stroke="${z.color}" stroke-width="2.5" stroke-dasharray="7 4"/><text x="${SX(z.right[0])+6}" y="${SY(z.forward[0])-7}" font-size="14" font-weight="700" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">${z.name}</text>`}
+let MAP=null,TRAIL=[],PICK=null;const PPM=200,SX=r=>r*PPM,SY=f=>-f*PPM;
+async function loadMap(){try{const {j}=await api('/api/map');MAP=j;const e=j.map.extent;$('map').setAttribute('viewBox',`${SX(e.right[0])} ${SY(e.forward[1])} ${(e.right[1]-e.right[0])*PPM} ${(e.forward[1]-e.forward[0])*PPM}`)}catch(e){}}
+function mapClick(ev){const svg=$('map'),pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());PICK={r:q.x/PPM,f:-q.y/PPM};drawMap(window._pose,window._now)}
+const T=(x,y,t,o)=>`<text x="${x}" y="${y}" font-size="${(o&&o.s)||22}" font-weight="${(o&&o.w)||600}" fill="${(o&&o.c)||'#111'}" text-anchor="${(o&&o.a)||'start'}">${t}</text>`;
+function drawMap(pose,now){window._pose=pose;window._now=now;if(!MAP||!MAP.map)return;const m=MAP.map,e=m.extent;let h='';
+ h+=`<rect x="${SX(e.right[0])}" y="${SY(e.forward[1])}" width="${(e.right[1]-e.right[0])*PPM}" height="${(e.forward[1]-e.forward[0])*PPM}" fill="#f3f4f6"/>`;
+ for(let r=Math.ceil(e.right[0]*2)/2;r<=e.right[1];r+=.5)h+=`<line x1="${SX(r)}" y1="${SY(e.forward[1])}" x2="${SX(r)}" y2="${SY(e.forward[0])}" stroke="#e5e7eb" stroke-width="${r%1==0?2:1}"/>`+(r%1==0?T(SX(r)+4,SY(e.forward[0])-8,(r*100)+'',{s:16,c:'#9ca3af',w:400}):'');
+ for(let f=Math.ceil(e.forward[0]*2)/2;f<=e.forward[1];f+=.5)h+=`<line x1="${SX(e.right[0])}" y1="${SY(f)}" x2="${SX(e.right[1])}" y2="${SY(f)}" stroke="#e5e7eb" stroke-width="${f%1==0?2:1}"/>`+(f%1==0?T(SX(e.right[0])+6,SY(f)-5,(f*100)+'',{s:16,c:'#9ca3af',w:400}):'');
+ h+=`<rect x="${SX(e.right[0])}" y="${SY(e.forward[1])}" width="${(e.right[1]-e.right[0])*PPM}" height="${(e.forward[1]-m.wall_forward)*PPM}" fill="#94a3b8"/>`+T(0,SY(m.wall_forward)-8,'墙',{a:'middle',c:'#fff',s:20});
+ for(const z of m.zones){h+=`<rect x="${SX(z.right[0])}" y="${SY(z.forward[1])}" width="${(z.right[1]-z.right[0])*PPM}" height="${(z.forward[1]-z.forward[0])*PPM}" fill="${z.color}" fill-opacity=".10" stroke="${z.color}" stroke-width="5"/>`}
+ for(const t of m.tables){h+=`<rect x="${SX(t.right[0])}" y="${SY(t.forward[1])}" width="${(t.right[1]-t.right[0])*PPM}" height="${(t.forward[1]-t.forward[0])*PPM}" rx="6" fill="#1d4ed8" fill-opacity=".85"/>`+T(SX((t.right[0]+t.right[1])/2),SY((t.forward[0]+t.forward[1])/2)+7,t.name,{a:'middle',c:'#fff',s:19})}
+ for(const z of m.zones){h+=T(SX(z.right[0])+8,SY(z.forward[0])-10,z.name,{c:z.color,s:21,w:700})}
+ for(const k of (m.marks||[]))h+=`<polyline points="${k.points.map(p=>SX(p[0])+','+SY(p[1])).join(' ')}" fill="none" stroke="#6b7280" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>`;
+ h+=`<line x1="${SX(e.right[1]-1.25)}" y1="${SY(e.forward[0]+.18)}" x2="${SX(e.right[1]-.25)}" y2="${SY(e.forward[0]+.18)}" stroke="#111" stroke-width="5"/>`+T(SX(e.right[1]-.75),SY(e.forward[0]+.25),'1 米',{a:'middle',s:18});
  let near=null;for(const [k,w] of Object.entries(MAP.waypoints)){const x=SX(w.right_cm/100),y=SY(w.forward_cm/100);
-  h+=`<g stroke="#fff" stroke-width="5"><line x1="${x-11}" y1="${y}" x2="${x+11}" y2="${y}"/><line x1="${x}" y1="${y-11}" x2="${x}" y2="${y+11}"/></g><g stroke="#111" stroke-width="2"><line x1="${x-11}" y1="${y}" x2="${x+11}" y2="${y}"/><line x1="${x}" y1="${y-11}" x2="${x}" y2="${y+11}"/></g><text x="${x+10}" y="${y-9}" font-size="13" font-weight="700" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">${k} ${w.name.replace('（原点）','')}</text>`;
+  h+=`<g stroke="#111" stroke-width="4"><line x1="${x-16}" y1="${y}" x2="${x+16}" y2="${y}"/><line x1="${x}" y1="${y-16}" x2="${x}" y2="${y+16}"/></g><circle cx="${x}" cy="${y}" r="9" fill="none" stroke="#111" stroke-width="3"/>`+`<text x="${x+16}" y="${y+30}" font-size="19" font-weight="700" fill="#111" stroke="#f3f4f6" stroke-width="5" paint-order="stroke">${k} ${w.name.replace('（原点）','')}</text>`;
   if(pose){const d=Math.hypot(pose.right_m*100-w.right_cm,pose.forward_m*100-w.forward_cm);if(!near||d<near.d)near={k,d,name:w.name}}}
- if(PICK){const x=SX(PICK.r),y=SY(PICK.f);h+=`<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="#06b6d4" stroke-width="3"/><text x="${x+9}" y="${y+16}" font-size="13" font-weight="700" fill="#06b6d4" stroke="#000" stroke-width="3" paint-order="stroke">右 ${(PICK.r*100).toFixed(0)}，前 ${(PICK.f*100).toFixed(0)} cm</text>`}
+ if(PICK){const x=SX(PICK.r),y=SY(PICK.f);h+=`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="#0891b2" stroke-width="4"/><text x="${x+14}" y="${y-12}" font-size="19" font-weight="700" fill="#0891b2" stroke="#f3f4f6" stroke-width="5" paint-order="stroke">右 ${(PICK.r*100).toFixed(0)}，前 ${(PICK.f*100).toFixed(0)} cm</text>`}
  if(pose){const fresh=now-pose.epoch<2&&pose.src=='odom';const x=SX(pose.right_m),y=SY(pose.forward_m);
-  if(fresh){const l=TRAIL[TRAIL.length-1];if(!l||Math.hypot(l[0]-x,l[1]-y)>2){TRAIL.push([x,y]);if(TRAIL.length>800)TRAIL.shift()}}
-  if(TRAIL.length>1)h+=`<polyline points="${TRAIL.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="#fde047" stroke-width="2.5" stroke-dasharray="5 3"/>`;
-  const R=(m.robot_radius_m||.3)*PPM,a=-pose.heading_rad;h+=`<g transform="translate(${x},${y}) rotate(${a*57.3})"><circle r="${R}" fill="${fresh?'#f97316':'#9ca3af'}" fill-opacity=".45" stroke="${fresh?'#fff':'#e5e7eb'}" stroke-width="3"/><path d="M0 ${-R} L9 ${-R+18} L-9 ${-R+18}Z" fill="#fff"/><circle r="4" fill="#fff"/></g>`;
+  if(fresh){const l=TRAIL[TRAIL.length-1];if(!l||Math.hypot(l[0]-x,l[1]-y)>3){TRAIL.push([x,y]);if(TRAIL.length>900)TRAIL.shift()}}
+  if(TRAIL.length>1)h+=`<polyline points="${TRAIL.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="#ea580c" stroke-width="4" stroke-dasharray="10 7" opacity=".7"/>`;
+  const col=fresh?(pose.known===false?'#9ca3af':'#ea580c'):'#9ca3af',sh=(m.robot_shape||[]).map(p=>SX(p[0])+','+SY(p[1])).join(' '),R=(m.arm_reach_m||.6)*PPM;
+  h+=`<g transform="translate(${x},${y}) rotate(${-pose.heading_rad*57.3})"><path d="M ${-R*.9} ${-R*.45} A ${R} ${R} 0 0 1 ${R*.9} ${-R*.45}" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="6 6" opacity=".6"/><polygon points="${sh}" fill="${col}" fill-opacity=".8" stroke="#111" stroke-width="3" stroke-linejoin="round"/><path d="M0 ${-0.22*PPM-26} L13 ${-0.22*PPM-2} L-13 ${-0.22*PPM-2}Z" fill="#111"/><circle r="6" fill="#111"/></g>`;
   $('mapinfo').textContent=(pose.known===false?'位置未校准（停到黄区记号后点「校准」） · ':'')+`右 ${(pose.right_m*100).toFixed(0)} cm，前 ${(pose.forward_m*100).toFixed(0)} cm，车头偏 ${(pose.heading_rad*57.3).toFixed(1)}°`+(near?` · 离 ${near.k} ${near.d.toFixed(0)} cm`:'')+(fresh?(pose.speed_cm_s>0.5?` · 移动中 ${pose.speed_cm_s} cm/s`:''):' · 计步程序没在运行（启动客户端后才有）');
  }else $('mapinfo').textContent='还没有位置数据';
  $('map').innerHTML=h}
+function mapFull(){const c=$('mapcard');if(document.fullscreenElement)document.exitFullscreen();else if(c.requestFullscreen)c.requestFullscreen()}
 async function run(cmd,arg,guarded){const {status,j}=await api('/api/run',{cmd,arg,guarded:!!guarded});if(status!=200)toast(j.msg||'失败');tick()}
 function move(cmd,arg){const names={replay:'回放昨晚动作',pose:'手臂到起始姿态',run:'模型抓取 '+(arg||'')+' 秒',navgo:'底盘开到 '+(arg||'')};$('dt').textContent='机器人将会运动';$('dm').textContent='即将执行：'+names[cmd];$('dg').checked=false;$('dok').onclick=()=>{if(!$('dg').checked){toast('请先勾选确认');return}$('dlg').close();run(cmd,arg,true)};$('dlg').showModal()}
 async function stopAll(){await api('/api/stop',{});tick()}
