@@ -1,0 +1,53 @@
+{
+ "_note": "From rec_20261115_084734 wheel odometry. cm, origin = P0. lateral: + towards the red zone (robot faces the wall); forward: + towards the wall.",
+ "J_wheel_from_cmd": [
+  [
+   -4.971,
+   8.655,
+   4.039
+  ],
+  [
+   -5.027,
+   -8.605,
+   4.039
+  ],
+  [
+   9.998,
+   -0.05,
+   4.039
+  ]
+ ],
+ "encoder_wrap_rad": 25.1327,
+ "waypoints": {
+  "P0": {
+   "name": "绿区远位",
+   "lateral_cm": -0.0,
+   "forward_cm": 0.0
+  },
+  "P1": {
+   "name": "绿区极限位",
+   "lateral_cm": -9.9,
+   "forward_cm": 44.3
+  },
+  "P2": {
+   "name": "绿区工作位",
+   "lateral_cm": -14.1,
+   "forward_cm": 68.8
+  },
+  "P3": {
+   "name": "红区工作位",
+   "lateral_cm": 273.4,
+   "forward_cm": 117.0
+  },
+  "P4": {
+   "name": "红区远位",
+   "lateral_cm": 274.5,
+   "forward_cm": 68.0
+  },
+  "P5": {
+   "name": "黄区",
+   "lateral_cm": 141.5,
+   "forward_cm": 51.2
+  }
+ }
+}
