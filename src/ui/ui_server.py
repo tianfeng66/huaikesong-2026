@@ -250,6 +250,12 @@ def voice_op(text, who):
     t = str(text or "").strip().replace(" ", "")[:60]
     _voice["log"].append({"at": time.strftime("%H:%M:%S"), "text": t, "status": "heard"})
     log(f"[语音] {who}：{t}")
+    import re as _re
+    m = _re.match(r"^(嘿|嗨|你好|hi|hey)?[,，、 ]*(adam|亚当|阿当|艾登)[,，、。!！?？ ]*", t, _re.I)   # wake word: "Adam, 取沙包"
+    if m and m.group(2):
+        t = t[m.end():]
+        if not t:
+            return {"say": voice_say("我在。你可以让我介绍项目，或者指挥机器人。", "kb"), "action": "wake"}
     if not t:
         return {"say": "", "action": None}
     if any(k in t for k in VOICE_STOP) and not any(k in t for k in ("停留", "停多久")):
