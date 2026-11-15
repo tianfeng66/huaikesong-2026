@@ -17,8 +17,21 @@ CMDS = {  # name -> (argv builder, moves robot?, label)
     "watch": (lambda a: [ADAM, "watch", str(min(max(int(a or 20), 5), 120))], False, "看沙包（只看不动）"),
     "replay": (lambda a: [ADAM, "replay"], True, "回放昨晚动作"),
     "pose": (lambda a: [ADAM, "pose"], True, "手臂到起始姿态"),
+    "navwhere": (lambda a: [ADAM, "nav", "where"], False, "底盘：现在在哪"),
+    "navreset": (lambda a: [ADAM, "nav", "reset", wp(a)], False, "底盘：设定当前位置"),
+    "navplan": (lambda a: [ADAM, "nav", "plan", wp(a)], False, "底盘：预览路线"),
+    "navgo": (lambda a: [ADAM, "nav", "go", wp(a)], True, "底盘：开到点位"),
     "run": (lambda a: [ADAM, "run", str(min(max(int(a or 15), 5), 60))], True, "模型抓取"),
 }
+
+
+def wp(a):
+    a = str(a or "")
+    if a not in ("P0", "P2", "P3", "P4", "P5"):
+        raise ValueError("bad waypoint")
+    return a
+
+
 lock = threading.Lock()
 job = {"name": None, "label": None, "proc": None, "since": 0, "who": ""}
 logbuf = collections.deque(maxlen=400)
@@ -49,7 +62,11 @@ def start(name, arg, who, guarded):
         if job["proc"] is not None:
             return 409, f"正在执行「{job['label']}」（{job['who']}），等它结束或先点停止"
         env = dict(os.environ, ADAM_YES="1")
-        proc = subprocess.Popen(build(arg), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, start_new_session=True)
+        try:
+            argv = build(arg)
+        except Exception:
+            return 400, "参数不对"
+        proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, start_new_session=True)
         job.update(name=name, label=label, proc=proc, since=time.time(), who=who)
     log(f"—— {who} 开始：{label} {arg or ''} ——")
     threading.Thread(target=pump, args=(proc, name, label, who), daemon=True).start()

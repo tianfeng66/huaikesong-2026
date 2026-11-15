@@ -41,6 +41,11 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="step"><div class="n">5</div><div class="d"><b>看沙包（只看不动）</b><span class="mut">日志里出现 on target 表示沙包在工作区。需要视频推流到 B70。</span></div><select id="wsec"><option value="20">20 秒</option><option value="60">60 秒</option></select><button onclick="run('watch',wsec.value)">开始看</button></div>
 <div class="step"><div class="n">6</div><div class="d"><b>模型抓取（VLA）</b><span class="mut">指令：Pick up the red sandbag. 到时间自动停。</span></div><select id="rsec"><option value="15">15 秒</option><option value="30">30 秒</option><option value="45">45 秒</option></select><button class="move" onclick="move('run',rsec.value)">开始抓</button></div>
 </div></div>
+<div class="card"><h2>底盘定点行驶 <span class="mut">原点 = 黄区停车记号；全程面朝墙，只平移</span></h2>
+<div class="row"><select id="nwp"><option value="P5">P5 黄区</option><option value="P0">P0 绿区远位</option><option value="P2">P2 绿区工作位</option><option value="P4">P4 红区远位</option><option value="P3">P3 红区工作位</option></select>
+<button onclick="run('navwhere')">现在在哪</button><button onclick="run('navplan',nwp.value)">预览路线（不动）</button><button class="move" onclick="move('navgo',nwp.value)">开过去</button>
+<button onclick="if(confirm('确认机器人现在就停在所选点位的地面记号上？'))run('navreset',nwp.value)">机器人现在就在这个点（校准）</button></div>
+<p class="mut">第一次用：把机器人停在黄区记号上 → 选 P5 → 点「校准」。之后用手柄挪过机器人，也要重新校准。行驶路线固定为：先退到安全线 → 横移 → 再前进。</p></div>
 <div class="card"><h2>日志 <button onclick="run('status')" style="float:right;min-height:30px;padding:3px 10px">刷新状态</button></h2><pre id="log"></pre></div>
 <div class="card"><h2>测试记录（每抓一次记一行）</h2><div class="row">
 <select id="t_pos"><option>正中</option><option>偏左</option><option>偏右</option></select>
@@ -61,14 +66,14 @@ function show(){$('gate').hidden=true;$('app').hidden=false;tick();setInterval(t
 async function tick(){try{const {j}=await api('/api/state');const q=j.quick;
  set('s_server',q.server,'运行中','没有运行');set('s_client',q.client,'已连接','未启动');set('s_video',q.video,'在接收','未运行',true);
  const busy=!!j.job.name;$('s_job').textContent=busy?`${j.job.label}（${j.job.who}，${j.job.sec} 秒）`:'空闲';$('s_job').className=busy?'warn':'ok';$('busy').textContent=busy?'执行中…':'';
- document.querySelectorAll('.steps button').forEach(b=>b.disabled=busy);
+ document.querySelectorAll('.steps button,.row button.move').forEach(b=>b.disabled=busy);
  const L=$('log'),atEnd=L.scrollTop+L.clientHeight>=L.scrollHeight-30;L.textContent=j.log.join('\n');if(atEnd)L.scrollTop=L.scrollHeight;
  const T=j.trials||[];$('ttab').innerHTML='<tr><th>时间</th><th>谁</th><th>位置</th><th>朝沙包</th><th>合爪</th><th>抓起</th><th>动作</th><th>备注</th></tr>'+T.slice().reverse().map(t=>`<tr><td>${t.t}</td><td>${t.who}</td><td>${t.pos}</td><td>${t.reach}</td><td>${t.close}</td><td>${t.lift}</td><td>${t.smooth}</td><td>${esc(t.note)}</td></tr>`).join('');
  const ok=T.filter(t=>t.lift=='是').length;$('tsum').textContent=T.length?`已记 ${T.length} 次，抓起 ${ok} 次`:'还没有记录';}catch(e){if(e.message=='auth'){$('app').hidden=true;$('gate').hidden=false}else{$('busy').textContent='连不上 B70'}}}
 function set(id,v,a,b,soft){const e=$(id);e.textContent=v?a:b;e.className=v?'ok':(soft?'mut':'bad')}
 function esc(s){return String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 async function run(cmd,arg,guarded){const {status,j}=await api('/api/run',{cmd,arg,guarded:!!guarded});if(status!=200)toast(j.msg||'失败');tick()}
-function move(cmd,arg){const names={replay:'回放昨晚动作',pose:'手臂到起始姿态',run:'模型抓取 '+(arg||'')+' 秒'};$('dt').textContent='机器人将会运动';$('dm').textContent='即将执行：'+names[cmd];$('dg').checked=false;$('dok').onclick=()=>{if(!$('dg').checked){toast('请先勾选确认');return}$('dlg').close();run(cmd,arg,true)};$('dlg').showModal()}
+function move(cmd,arg){const names={replay:'回放昨晚动作',pose:'手臂到起始姿态',run:'模型抓取 '+(arg||'')+' 秒',navgo:'底盘开到 '+(arg||'')};$('dt').textContent='机器人将会运动';$('dm').textContent='即将执行：'+names[cmd];$('dg').checked=false;$('dok').onclick=()=>{if(!$('dg').checked){toast('请先勾选确认');return}$('dlg').close();run(cmd,arg,true)};$('dlg').showModal()}
 async function stopAll(){await api('/api/stop',{});tick()}
 async function trial(){await api('/api/trial',{pos:t_pos.value,reach:t_reach.value,close:t_close.value,lift:t_lift.value,smooth:t_smooth.value,note:t_note.value});t_note.value='';tick()}
 function toast(m){$('busy').textContent=m;setTimeout(()=>{$('busy').textContent=''},4000)}

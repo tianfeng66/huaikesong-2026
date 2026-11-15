@@ -5,6 +5,7 @@
 #   adam watch [sec]    only look: table distance + sandbag position (publishes nothing)
 #   adam replay         replay training episode 154 at half speed (no model) - proves B70 can move the arms
 #   adam pose           arms ease (10 s) to the start pose of the training data
+#   adam nav where|reset P|plan P|go P   chassis: believed position / set position / show route / DRIVE to waypoint
 #   adam halt           ask running robot programs to stop cleanly (Ctrl+C equivalent)
 #   adam run [sec]      the trained model drives the arms for N seconds (default 15), then stops
 set -euo pipefail
@@ -20,12 +21,19 @@ case "${1:-}" in
           for a in left_arm right_arm; do echo "== /$a/joint_states publishers (expect 1)"; bash $C exec ros2 topic info /$a/joint_states 2>&1 | grep -i "publisher count"; done
           echo "== /api/chassis/velocity subscribers (expect zenoh_bridge_ros2dds, RELIABLE)"; bash $C exec ros2 topic info -v /api/chassis/velocity 2>&1 | grep -E "Node name|Reliability|Subscription count" ;;
   stop)   bash $C stop ;;
-  halt)   bash $C exec pkill -INT -f "examples/teleavatar_v2/main.py|ep_tool.py|enter_workspace.py" || true ;;
+  halt)   bash $C exec pkill -INT -f "examples/teleavatar_v2/main.py|ep_tool.py|enter_workspace.py|nav/goto.py" || true ;;
+  nav)    case "${2:-}" in
+            where) bash $C exec python /outputs/nav/goto.py --where ;;
+            reset) bash $C exec python /outputs/nav/goto.py --reset "${3:?waypoint}" ;;
+            plan)  bash $C exec python /outputs/nav/goto.py --to "${3:?waypoint}" ;;
+            go)    bash $C exec python /outputs/nav/goto.py --to "${3:?waypoint}" --act ;;
+            *) echo "adam nav where | reset <P> | plan <P> | go <P>   (P0 P2 P3 P4 P5)" ;;
+          esac ;;
   watch)  bash $C exec python /outputs/ws/enter_workspace.py --mode watch --seconds "${2:-30}" ;;
   replay) bash $C exec python /outputs/ws/ep_tool.py replay /outputs/ds/ep154.npz --speed 0.5 --ramp-s 10 ${ADAM_YES:+--yes} ;;
   pose)   bash $C exec python /outputs/ws/ep_tool.py zero /outputs/ds/ep154.npz --ramp-s 10 ${ADAM_YES:+--yes} ;;
   run)    S=${2:-15}; bash $C exec python examples/teleavatar_v2/main.py --remote-host 127.0.0.1 --remote-port 8000 \
             --rtc --enable-chassis --chassis-max-vx 0.01 --chassis-max-vy 0.01 --chassis-max-wz 0.01 \
             --video-decode va --prompt "$PROMPT" --num-episodes 1 --max-episode-steps $((S*45)) 2>&1 | tee -a $D/outputs/run_$(date +%H%M%S).log ;;
-  *) sed -n 2,10p "$0" ;;
+  *) sed -n 2,11p "$0" ;;
 esac
