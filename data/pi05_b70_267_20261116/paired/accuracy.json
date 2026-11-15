@@ -1,0 +1,136 @@
+{
+  "live_vs_graph": {
+    "action_equal": false,
+    "raw_equal": false,
+    "action_max_abs": 0.010086674526929906,
+    "raw_max_abs": 0.0018350481986999512,
+    "left_arm_max_deg": 0.04380535232914295,
+    "right_arm_max_deg": 0.05131067787785184,
+    "arm_mean_abs_deg": 0.005284247121582155,
+    "gripper_sign_changes": [
+      0,
+      0
+    ],
+    "chassis_max_abs": [
+      6.038546562194825e-10,
+      5.906224250793458e-10,
+      5.381107330322262e-10
+    ],
+    "raw_prefix_equal": true
+  },
+  "det_reference_vs_graph": {
+    "action_equal": true,
+    "raw_equal": true,
+    "action_max_abs": 0.0,
+    "raw_max_abs": 0.0,
+    "left_arm_max_deg": 0.0,
+    "right_arm_max_deg": 0.0,
+    "arm_mean_abs_deg": 0.0,
+    "gripper_sign_changes": [
+      0,
+      0
+    ],
+    "chassis_max_abs": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "raw_prefix_equal": true
+  },
+  "graph_vs_graph_sdpa": {
+    "action_equal": false,
+    "raw_equal": false,
+    "action_max_abs": 0.011252309371232894,
+    "raw_max_abs": 0.0017885565757751465,
+    "left_arm_max_deg": 0.04341941926190653,
+    "right_arm_max_deg": 0.06696505127256931,
+    "arm_mean_abs_deg": 0.00587871500254599,
+    "gripper_sign_changes": [
+      0,
+      0
+    ],
+    "chassis_max_abs": [
+      6.988346576690673e-10,
+      5.363225936889646e-10,
+      5.167126655578619e-10
+    ],
+    "raw_prefix_equal": true
+  },
+  "live_repeat": {
+    "action_equal": false,
+    "raw_equal": false,
+    "action_max_abs": 0.008298891023397426,
+    "raw_max_abs": 0.001781761646270752,
+    "left_arm_max_deg": 0.03993882804201152,
+    "right_arm_max_deg": 0.060591447274997774,
+    "arm_mean_abs_deg": 0.005222942515096793,
+    "gripper_sign_changes": [
+      0,
+      0
+    ],
+    "chassis_max_abs": [
+      8.428096771240234e-10,
+      6.639659404754637e-10,
+      6.368458271026611e-10
+    ],
+    "raw_prefix_equal": true
+  },
+  "det_reference_repeat": {
+    "action_equal": true,
+    "raw_equal": true,
+    "action_max_abs": 0.0,
+    "raw_max_abs": 0.0,
+    "left_arm_max_deg": 0.0,
+    "right_arm_max_deg": 0.0,
+    "arm_mean_abs_deg": 0.0,
+    "gripper_sign_changes": [
+      0,
+      0
+    ],
+    "chassis_max_abs": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "raw_prefix_equal": true
+  },
+  "graph_repeat": {
+    "action_equal": true,
+    "raw_equal": true,
+    "action_max_abs": 0.0,
+    "raw_max_abs": 0.0,
+    "left_arm_max_deg": 0.0,
+    "right_arm_max_deg": 0.0,
+    "arm_mean_abs_deg": 0.0,
+    "gripper_sign_changes": [
+      0,
+      0
+    ],
+    "chassis_max_abs": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "raw_prefix_equal": true
+  },
+  "graph_sdpa_repeat": {
+    "action_equal": true,
+    "raw_equal": true,
+    "action_max_abs": 0.0,
+    "raw_max_abs": 0.0,
+    "left_arm_max_deg": 0.0,
+    "right_arm_max_deg": 0.0,
+    "arm_mean_abs_deg": 0.0,
+    "gripper_sign_changes": [
+      0,
+      0
+    ],
+    "chassis_max_abs": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "raw_prefix_equal": true
+  }
+}
+

@@ -1,0 +1,81 @@
+{
+  "model_ms": {
+    "n": 213,
+    "p50": 90.589,
+    "p95": 99.654,
+    "p99": 464.602,
+    "max": 537.897,
+    "over_12_ticks": 10,
+    "over_267": 10
+  },
+  "service_ms": {
+    "n": 213,
+    "p50": 117.527,
+    "p95": 131.377,
+    "p99": 502.893,
+    "max": 604.366,
+    "over_12_ticks": 10,
+    "over_267": 10
+  },
+  "roundtrip_ms": {
+    "n": 213,
+    "p50": 126.927,
+    "p95": 151.31,
+    "p99": 512.635,
+    "max": 613.961,
+    "over_12_ticks": 10,
+    "over_267": 10
+  },
+  "sample_ms": {
+    "n": 213,
+    "p50": 141.503,
+    "p95": 171.715,
+    "p99": 526.651,
+    "max": 628.828,
+    "over_12_ticks": 10,
+    "over_267": 10
+  },
+  "decoded_ms": {
+    "n": 213,
+    "p50": 157.139,
+    "p95": 201.305,
+    "p99": 538.325,
+    "max": 646.183,
+    "over_12_ticks": 10,
+    "over_267": 10
+  },
+  "rtc_requested_delay_ticks": {
+    "n": 213,
+    "p50": 8.0,
+    "p95": 23.0,
+    "p99": 23.0,
+    "max": 23
+  },
+  "rtc_delay_over_12": 48,
+  "excluded_startup": 7,
+  "total_requests": 220,
+  "budget_ms": 266.6666666666667,
+  "video": {
+    "mode": "live_voice",
+    "elapsed_s": 43.968588924999494,
+    "frames_decoded": 1941,
+    "decoded_fps": 44.14515106024687,
+    "rtp_packets": 78284,
+    "rtp_sequence_gaps": 0,
+    "rtp_out_of_order": 0,
+    "h265_buffers": 1947,
+    "decode_ms": {
+      "count": 1941,
+      "p50": 10.16342699949746,
+      "p95": 11.164026000187732
+    },
+    "frame_age_ms": {
+      "count": 1801,
+      "p50": 15.686273574829102,
+      "p95": 19.20342445373535
+    },
+    "virtual_actions": 1801,
+    "scope": "recorded camera frames, reconstructed RTP/H265, VA GPU decode, official RTC client, virtual actuator"
+  }
+}
+

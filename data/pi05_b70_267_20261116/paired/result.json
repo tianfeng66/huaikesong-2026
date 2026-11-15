@@ -1,0 +1,51 @@
+{
+  "timing_ms": {
+    "live": {
+      "p50": 187.44488,
+      "p95": 257.79220185,
+      "p99": 262.61863625,
+      "max": 263.113737,
+      "n": 72,
+      "over_budget": 0
+    },
+    "graph": {
+      "p50": 97.7862715,
+      "p95": 109.3448283,
+      "p99": 110.46280965000001,
+      "max": 111.251751,
+      "n": 72,
+      "over_budget": 0
+    },
+    "graph_sdpa": {
+      "p50": 96.52761000000001,
+      "p95": 110.724047,
+      "p99": 244.04102191000015,
+      "max": 262.122364,
+      "n": 72,
+      "over_budget": 0
+    }
+  },
+  "budget_ms": 266.6666666666667,
+  "stats": {
+    "hit": 180,
+    "no_prefix": 0,
+    "disabled": 0,
+    "unsupported": 0,
+    "error_fallback": 0,
+    "closed": 0,
+    "calls": 180,
+    "sampler_runs": 180,
+    "failure": null,
+    "uninstalled": false,
+    "sampler_sha256": "1bba8ce00491571c7187fd5420bd2f56d557011d2e555974be545341710fa1be"
+  },
+  "sdpa_calls": 90,
+  "torch": "2.12.1+xpu",
+  "cpu_threads": 2,
+  "gpu": "_XpuDeviceProperties(name='Intel(R) Graphics [0xe223]', platform_name='Intel(R) oneAPI Unified Runtime over Level-Zero V2', type='gpu', device_id=0xE223, uuid=868023e2-0000-0000-0800-000000000000, driver_version='1.14.37435+12', total_memory=32656MB, local_mem_size=128KB, max_compute_units=256, memory_clock_rate=2800MHz, memory_bus_width=192-bit, gpu_eu_count=256, gpu_subslice_count=32, max_work_group_size=1024, max_num_sub_groups=64, sub_group_sizes=[16 32], has_fp16=1, has_fp64=1, has_atomic64=1)",
+  "checkpoint_sha256": "21b82fdb8ac47fea413100c9144482027c752c668d67f105b8dab1c6069fce31",
+  "steps": 10,
+  "mode": "TRAINED",
+  "scope": "synchronized Policy.infer, fixed decoded inputs, no concurrent decoder"
+}
+
