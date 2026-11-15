@@ -32,6 +32,7 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="card" id="mapcard" style="background:var(--card)"><h2>实时地图 <button onclick="mapFull()" style="float:right;min-height:30px;padding:3px 12px">全屏</button></h2><div class="mut" id="mapinfo" style="margin:-4px 0 8px"></div>
 <svg id="map" viewBox="-560 -410 1120 680" onclick="mapClick(event)" style="width:100%;height:auto;max-height:86vh;border:1px solid var(--line);border-radius:8px;cursor:crosshair;display:block"></svg>
 <p class="mut" style="margin:8px 0 0">自己画的场地图，网格每格 50 厘米，数字是厘米。蓝色是桌子，彩色框是三个区，灰线是地上的胶带记号，十字圆圈是点位。梯形是机器人的底盘（宽的一头是车头，黑三角指向车头方向），虚线弧是手臂大约能够到的范围，橙色虚线是走过的轨迹。点地图任意位置可以读坐标。</p></div>
+<div class="card" style="padding:10px 14px"><b>用哪只手：</b> <select id="hand"><option value="right">右手（v2 模型）</option><option value="left">左手（v2 模型）</option><option value="v1">不指定（v1 旧模型）</option></select> <span class="mut">当前加载的模型：<b id="modelname" style="display:inline">—</b>。v2 模型要选左手或右手；v1 旧模型选「不指定」。抬手和抓取都会按这里的选择来。</span></div>
 <div class="banner"><b>安全：</b>橙色按钮会让机器人动，点之前必须有人守着急停。页面或网络卡住时，直接拍急停，程序不会因为断网而停。同一时间只能执行一个命令。</div>
 <div class="card"><h2>状态</h2><div class="tiles">
 <div class="tile">模型服务<b id="s_server">—</b></div><div class="tile">客户端（连机器人）<b id="s_client">—</b></div>
@@ -40,9 +41,9 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="step"><div class="n">1</div><div class="d"><b>启动客户端</b><span class="mut">连上机器人。机器人需已切到 API 模式。</span></div><button onclick="run('start')">启动</button><button onclick="run('stopclient')">关闭</button></div>
 <div class="step"><div class="n">2</div><div class="d"><b>上机前检查</b><span class="mut">关节数据约 200 条/秒；两臂发布者都是 1；底盘通道 RELIABLE。</span></div><button onclick="run('check')">检查</button></div>
 <div class="step"><div class="n">3</div><div class="d"><b>回放昨晚动作（半速，不用模型）</b><span class="mut">手臂动了，说明 B70 能控制机器人。</span></div><button class="move" onclick="move('replay')">回放</button></div>
-<div class="step"><div class="n">4</div><div class="d"><b>手臂到起始姿态（10 秒）</b><span class="mut">离桌子远一点时做。</span></div><button class="move" onclick="move('pose')">抬手</button></div>
+<div class="step"><div class="n">4</div><div class="d"><b>手臂到起始姿态（10 秒）</b><span class="mut">离桌子远一点时做。</span></div><button class="move" onclick="move('pose',hand.value)">抬手</button></div>
 <div class="step"><div class="n">5</div><div class="d"><b>看沙包（只看不动）</b><span class="mut">日志里出现 on target 表示沙包在工作区。需要视频推流到 B70。</span></div><select id="wsec"><option value="20">20 秒</option><option value="60">60 秒</option></select><button onclick="run('watch',wsec.value)">开始看</button></div>
-<div class="step"><div class="n">6</div><div class="d"><b>模型抓取（VLA）</b><span class="mut">指令：Pick up the red sandbag. 到时间自动停。</span></div><select id="rsec"><option value="15">15 秒</option><option value="30">30 秒</option><option value="45">45 秒</option></select><button class="move" onclick="move('run',rsec.value)">开始抓</button></div>
+<div class="step"><div class="n">6</div><div class="d"><b>模型抓取（VLA）</b><span class="mut">指令：Pick up the red sandbag. 到时间自动停。</span></div><select id="rsec"><option value="15">15 秒</option><option value="30">30 秒</option><option value="45">45 秒</option></select><button class="move" onclick="move('run',rsec.value+':'+hand.value)">开始抓</button></div>
 </div></div>
 
 <div class="card" id="calibcard"><h2>标定任务（不用尺子）<span class="mut" id="calibsum" style="font-weight:400"></span></h2>
@@ -84,7 +85,7 @@ async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET'
 async function enter(){KEY=$('key').value.trim();WHO=$('who').value;try{await api('/api/state');sessionStorage.setItem('k',KEY);sessionStorage.setItem('w',WHO);show()}catch(e){$('gerr').textContent='口令不对'}}
 function show(){$('gate').hidden=true;$('app').hidden=false;loadMap();tick();setInterval(tick,1000)}
 async function tick(){try{const {j}=await api('/api/state');const q=j.quick;
- set('s_server',q.server,'运行中','没有运行');set('s_client',q.client,'已连接','未启动');set('s_video',q.video,'在接收','未运行',true);
+ set('s_server',q.server,'运行中','没有运行');$('modelname').textContent=j.model||'?';set('s_client',q.client,'已连接','未启动');set('s_video',q.video,'在接收','未运行',true);
  const busy=!!j.job.name;$('s_job').textContent=busy?`${j.job.label}（${j.job.who}，${j.job.sec} 秒）`:'空闲';$('s_job').className=busy?'warn':'ok';$('busy').textContent=busy?'执行中…':'';
  document.querySelectorAll('.steps button,.row button.move').forEach(b=>b.disabled=busy);
  const L=$('log'),atEnd=L.scrollTop+L.clientHeight>=L.scrollHeight-30;L.textContent=j.log.join('\n');if(atEnd)L.scrollTop=L.scrollHeight;
@@ -138,7 +139,7 @@ function drawCalib(c,wps){if(!c)return;const V=c.vr;$('vrstat').innerHTML=V?(V.a
  for(const [id] of EYE){const el=$('eye_'+id);if(el&&document.activeElement!==el)el.value=e[id]||'未测'}
  const n=$('calibnotes');if(document.activeElement!==n)n.value=c.notes||''}
 async function run(cmd,arg,guarded){const {status,j}=await api('/api/run',{cmd,arg,guarded:!!guarded});if(status!=200)toast(j.msg||'失败');tick()}
-function move(cmd,arg){const names={replay:'回放昨晚动作',pose:'手臂到起始姿态',run:'模型抓取 '+(arg||'')+' 秒',navgo:'底盘开到 '+(arg||'')};$('dt').textContent='机器人将会运动';$('dm').textContent='即将执行：'+names[cmd];$('dg').checked=false;$('dok').onclick=()=>{if(!$('dg').checked){toast('请先勾选确认');return}$('dlg').close();run(cmd,arg,true)};$('dlg').showModal()}
+function move(cmd,arg){const hn={right:'右手',left:'左手',v1:'v1 旧模型'};const names={replay:'回放昨晚动作',pose:'手臂到起始姿态（'+(hn[arg]||'')+'）',run:'模型抓取 '+String(arg||'').split(':')[0]+' 秒（'+(hn[String(arg||'').split(':')[1]]||'')+'）',navgo:'底盘开到 '+(arg||'')};$('dt').textContent='机器人将会运动';$('dm').textContent='即将执行：'+names[cmd];$('dg').checked=false;$('dok').onclick=()=>{if(!$('dg').checked){toast('请先勾选确认');return}$('dlg').close();run(cmd,arg,true)};$('dlg').showModal()}
 async function stopAll(){await api('/api/stop',{});tick()}
 async function trial(){await api('/api/trial',{pos:t_pos.value,reach:t_reach.value,close:t_close.value,lift:t_lift.value,smooth:t_smooth.value,note:t_note.value});t_note.value='';tick()}
 function toast(m){$('busy').textContent=m;setTimeout(()=>{$('busy').textContent=''},4000)}

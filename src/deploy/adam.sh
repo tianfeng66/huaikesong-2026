@@ -4,17 +4,19 @@
 #   adam check          official pre-flight checks (joint data flowing, one publisher, chassis subscriber) - moves nothing
 #   adam watch [sec]    only look: table distance + sandbag position (publishes nothing)
 #   adam replay         replay training episode 154 at half speed (no model) - proves B70 can move the arms
-#   adam pose           arms ease (10 s) to the start pose of the training data
+#   adam pose [right|left]   arms ease (10 s) to the start pose of today's data for that hand (no argument: v1 pose)
 #   adam nav where|reset P|plan P|go P   chassis: believed position / set position / show route / DRIVE to waypoint
 #   adam servo [act]    creep to centre the sandbag; without 'act' it only prints the velocity it would send
 #   adam holding        is the right gripper holding something? (finger position; threshold to be tuned on the robot)
 #   adam halt           ask running robot programs to stop cleanly (Ctrl+C equivalent)
-#   adam run [sec]      the trained model drives the arms for N seconds (default 15), then stops
+#   adam run [sec] [right|left]   the model drives the arms for N seconds; right/left picks the v2 prompt (no hand: v1 prompt)
 set -euo pipefail
 D=/root/adam-data/deploy
 C=/root/adam-data/deploy/clientkit/run_client.sh
 export OPENPI_DIR=/root/adam-data/client OUTPUTS=$D/outputs NAME=adam-client ZENOH_ENDPOINT=tcp/192.168.31.27:9000
-PROMPT="Pick up the red sandbag."
+PROMPT="Pick up the red sandbag."   # v1 model; v2 models use the hand-specific prompts below
+hand_prompt() { case "$1" in left) echo "Pick up the red sandbag with the left hand." ;; right) echo "Pick up the red sandbag with the right hand." ;; *) echo "$PROMPT" ;; esac; }
+start_file() { case "$1" in left) echo /outputs/ds/v2_start_left.npz ;; right) echo /outputs/ds/v2_start_right.npz ;; *) echo /outputs/ds/ep154.npz ;; esac; }
 case "${1:-}" in
   start)  ss -ltn | grep -q ":8000 " || { echo "model server is NOT listening on 8000 - tell Claude"; exit 1; }
           bash $C start; sleep 5; docker exec -d $NAME /usr/local/bin/openpi-client-entrypoint.sh python /outputs/nav/odom_daemon.py; bash $C status ;;
@@ -38,9 +40,9 @@ case "${1:-}" in
           esac ;;
   watch)  bash $C exec python /outputs/ws/enter_workspace.py --mode watch --seconds "${2:-30}" ;;
   replay) bash $C exec python /outputs/ws/ep_tool.py replay /outputs/ds/ep154.npz --speed 0.5 --ramp-s 10 ${ADAM_YES:+--yes} ;;
-  pose)   bash $C exec python /outputs/ws/ep_tool.py zero /outputs/ds/ep154.npz --ramp-s 10 ${ADAM_YES:+--yes} ;;
+  pose)   bash $C exec python /outputs/ws/ep_tool.py zero "$(start_file "${2:-v1}")" --ramp-s 10 ${ADAM_YES:+--yes} ;;
   run)    S=${2:-15}; bash $C exec python examples/teleavatar_v2/main.py --remote-host 127.0.0.1 --remote-port 8000 \
             --rtc --enable-chassis --chassis-max-vx 0.01 --chassis-max-vy 0.01 --chassis-max-wz 0.01 \
-            --video-decode va --prompt "$PROMPT" --num-episodes 1 --max-episode-steps $((S*45)) 2>&1 | tee -a $D/outputs/run_$(date +%H%M%S).log ;;
+            --video-decode va --prompt "$(hand_prompt "${3:-v1}")" --num-episodes 1 --max-episode-steps $((S*45)) 2>&1 | tee -a $D/outputs/run_$(date +%H%M%S).log ;;
   *) sed -n 2,13p "$0" ;;
 esac
