@@ -28,6 +28,7 @@ STEPS = [
     ("底盘：进入红区工作位", [ADAM, "nav", "go", "P3"], True, "ARRIVED", 60),
     ("识别：确认沙包在工作区", [ADAM, "watch", "6"], False, "on target", 40),
     ("抓取：VLA 模型", [ADAM, "run", str(GRASP_S)], True, "Episode completed", GRASP_S + 60),
+    ("确认：手里夹着东西", [ADAM, "holding"], False, "HOLDING", 15),
     ("底盘：退出到红区远位", [ADAM, "nav", "go", "P4"], True, "ARRIVED", 60),
     ("底盘：到黄区", [ADAM, "nav", "go", "P5"], True, "ARRIVED", 90),
     (f"黄区洗消：停留 {YELLOW_HOLD_S} 秒", ["hold", str(YELLOW_HOLD_S)], False, None, YELLOW_HOLD_S + 5),
@@ -36,6 +37,31 @@ STEPS = [
     ("交付：放到桌上 / 交到人手（握稳才松爪）", ["todo", "交付动作和握稳判断尚未实现"], False, None, 5),
     ("播报任务完成", ["say", "任务完成"], False, None, 10),
 ]
+
+
+MEMORY = os.environ.get("MISSION_MEMORY", os.path.join(os.path.dirname(STATE), "memory.json"))
+RETRY = {"确认：手里夹着东西": ("底盘：退出到红区远位*", 2), "识别：确认沙包在工作区": (None, 0)}   # failed step -> (plan, max extra attempts)
+REGRASP = ["底盘：到红区远位", "手臂：抬到起始姿态", "底盘：进入红区工作位", "识别：确认沙包在工作区", "抓取：VLA 模型", "确认：手里夹着东西"]
+mem = {"events": [], "sandbag_last_seen": None, "holding": None, "grasp_attempts": 0, "pose_at": None}
+
+
+def remember(kind, **kw):
+    """Experience memory: what happened, when. Object memory: where the sandbag was last seen, whether we hold it."""
+    mem["events"].append(dict(t=time.strftime("%H:%M:%S"), kind=kind, **kw)); del mem["events"][:-60]
+    try:
+        tmp = MEMORY + ".tmp"; json.dump(mem, open(tmp, "w"), ensure_ascii=False); os.replace(tmp, MEMORY)
+    except Exception:
+        pass
+
+
+def digest(title, out):
+    """Pull facts out of a skill's output into memory."""
+    import re
+    if "沙包" in title:
+        m = re.findall(r"sandbag=u=([0-9.]+) v=([0-9.]+)", out)
+        if m: mem["sandbag_last_seen"] = dict(u=float(m[-1][0]), v=float(m[-1][1]), t=time.strftime("%H:%M:%S"), on_target="on target" in out)
+    if "夹着" in title: mem["holding"] = "HOLDING" in out and "NOT HOLDING" not in out
+    if "抓取" in title: mem["grasp_attempts"] += 1
 
 
 def save(i, status, note="", started=None):
@@ -76,7 +102,7 @@ def run_step(i, act):
     except subprocess.TimeoutExpired as e:
         subprocess.run([ADAM, "halt"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         out, rc = (e.stdout or "") + "\n[超时，已发停止]", 124
-    print(out[-1500:])
+    print(out[-1500:]); digest(title, out)
     if rc != 0:
         print(f"第 {i+1} 步失败：返回码 {rc}"); return False
     if expect and expect not in out:
@@ -93,14 +119,20 @@ def main():
     if not a.act:
         print("任务步骤（预览，不执行）："); [run_step(i, False) for i in range(len(STEPS))]
         save(None, "预览"); print("\n加 --act 才会执行；加 --pause 每个会动的步骤前等回车。"); return 0
-    t0 = time.strftime("%H:%M:%S")
-    for i in idx:
+    t0 = time.strftime("%H:%M:%S"); titles = [s[0] for s in STEPS]; queue = list(idx); regrasps = 0
+    while queue:
+        i = queue.pop(0)
         save(i, "执行中", started=t0)
         if a.pause and STEPS[i][2]:
             input(f"\n下一步会动：{STEPS[i][0]}。确认急停有人守着，按回车继续（Ctrl+C 放弃）…")
-        if not run_step(i, True):
-            save(i, "失败", f"第 {i+1} 步「{STEPS[i][0]}」失败，可用 --from {i+1} 重试", started=t0); return 1
-    save(idx[-1], "完成", started=t0); print("\n任务完成"); return 0
+        ok = run_step(i, True); remember("step", n=i + 1, title=STEPS[i][0], ok=ok)
+        if ok:
+            continue
+        if STEPS[i][0] == "确认：手里夹着东西" and regrasps < 2 and not a.only:
+            regrasps += 1; print(f"\n没夹住，第 {regrasps} 次重抓：退回远位 → 抬手 → 重新对准 → 再抓")
+            remember("regrasp", attempt=regrasps); queue = [titles.index(t) for t in REGRASP] + queue; continue
+        save(i, "失败", f"第 {i+1} 步「{STEPS[i][0]}」失败，可用 --from {i+1} 重试", started=t0); remember("abort", n=i + 1); return 1
+    save(idx[-1], "完成", started=t0); remember("done"); print("\n任务完成"); return 0
 
 
 if __name__ == "__main__":

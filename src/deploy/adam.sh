@@ -6,6 +6,7 @@
 #   adam replay         replay training episode 154 at half speed (no model) - proves B70 can move the arms
 #   adam pose           arms ease (10 s) to the start pose of the training data
 #   adam nav where|reset P|plan P|go P   chassis: believed position / set position / show route / DRIVE to waypoint
+#   adam holding        is the right gripper holding something? (finger position; threshold to be tuned on the robot)
 #   adam halt           ask running robot programs to stop cleanly (Ctrl+C equivalent)
 #   adam run [sec]      the trained model drives the arms for N seconds (default 15), then stops
 set -euo pipefail
@@ -21,6 +22,9 @@ case "${1:-}" in
           for a in left_arm right_arm; do echo "== /$a/joint_states publishers (expect 1)"; bash $C exec ros2 topic info /$a/joint_states 2>&1 | grep -i "publisher count"; done
           echo "== /api/chassis/velocity subscribers (expect zenoh_bridge_ros2dds, RELIABLE)"; bash $C exec ros2 topic info -v /api/chassis/velocity 2>&1 | grep -E "Node name|Reliability|Subscription count" ;;
   stop)   bash $C stop ;;
+  holding) v=$(timeout 8 bash $C exec ros2 topic echo --once /right_gripper/joint_states 2>/dev/null | awk "/position/{f=1;next} f&&/^- /{print \$2; exit}")
+          [ -z "$v" ] && { echo "no gripper data"; exit 2; }
+          echo "right gripper position: $v"; awk -v v="$v" "BEGIN{exit !(v>0.08)}" && echo "HOLDING" || { echo "NOT HOLDING (closed on nothing or open)"; exit 1; } ;;
   halt)   bash $C exec pkill -INT -f "examples/teleavatar_v2/main.py|ep_tool.py|enter_workspace.py|nav/goto.py" || true ;;
   nav)    case "${2:-}" in
             odom)  docker exec -d $NAME /usr/local/bin/openpi-client-entrypoint.sh python /outputs/nav/odom_daemon.py; echo "odometry daemon started" ;;
@@ -36,5 +40,5 @@ case "${1:-}" in
   run)    S=${2:-15}; bash $C exec python examples/teleavatar_v2/main.py --remote-host 127.0.0.1 --remote-port 8000 \
             --rtc --enable-chassis --chassis-max-vx 0.01 --chassis-max-vy 0.01 --chassis-max-wz 0.01 \
             --video-decode va --prompt "$PROMPT" --num-episodes 1 --max-episode-steps $((S*45)) 2>&1 | tee -a $D/outputs/run_$(date +%H%M%S).log ;;
-  *) sed -n 2,11p "$0" ;;
+  *) sed -n 2,12p "$0" ;;
 esac
