@@ -29,6 +29,7 @@ STEPS = [   # one full cycle. Soft steps (5th field) only warn when they fail.
     ("底盘：P0 → P1 抬手极限位", [ADAM, "nav", "go", "P1"], True, "ARRIVED", 60),
     ("底盘：P1 → P2 绿区工作位", [ADAM, "nav", "go", "P2"], True, "ARRIVED", 60),
     ("底盘：P2 → P3 平移到红区工作位", [ADAM, "nav", "go", "P3"], True, "ARRIVED", 120),
+    ("微调：看沙包把车挪进工作区", [ADAM, "servo", "act"], True, "IN WORKSPACE", 40, "soft"),   # visual servo, max 3 cm/s, max 20 s; soft: a miss only warns
     ("识别：确认沙包在工作区", [ADAM, "watch", "6"], False, "on target", 40, "soft"),
     ("抓取：VLA 模型", [ADAM, "run", str(GRASP_S), HAND], True, "Episode completed", GRASP_S + 60),
     ("确认：手里夹着东西", [ADAM, "holding", HAND], False, "HOLDING", 15),
@@ -47,7 +48,7 @@ STEPS = [   # one full cycle. Soft steps (5th field) only warn when they fail.
 
 MEMORY = os.environ.get("MISSION_MEMORY", os.path.join(os.path.dirname(STATE), "memory.json"))
 RETRY = {"确认：手里夹着东西": ("底盘：退出到红区远位*", 2), "识别：确认沙包在工作区": (None, 0)}   # failed step -> (plan, max extra attempts)
-REGRASP = ["底盘：P3 → P4 后退到红区远位", "手臂：在起点抬到起始姿态", "底盘：P2 → P3 平移到红区工作位", "识别：确认沙包在工作区", "抓取：VLA 模型", "确认：手里夹着东西"]
+REGRASP = ["底盘：P3 → P4 后退到红区远位", "手臂：在起点抬到起始姿态", "底盘：P2 → P3 平移到红区工作位", "微调：看沙包把车挪进工作区", "识别：确认沙包在工作区", "抓取：VLA 模型", "确认：手里夹着东西"]
 SKIP_NO_GRASP = ("识别", "抓取", "确认：手里", "放下", "手臂")
 mem = {"events": [], "sandbag_last_seen": None, "holding": None, "grasp_attempts": 0, "pose_at": None}
 
