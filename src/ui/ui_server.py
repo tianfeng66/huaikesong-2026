@@ -457,6 +457,24 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, open(os.path.join(HERE, "assistant.html"), "rb").read(), "text/html; charset=utf-8")
         if not self.authed():
             return self.send(401, {"error": "口令不对"})
+        if self.path.startswith("/api/tts"):             # Adam's voice = the Breeze voice deployed on this machine; cached per sentence
+            from urllib.parse import urlparse, parse_qs
+            import hashlib
+            text = (parse_qs(urlparse(self.path).query).get("text") or [""])[0][:200]
+            cdir = os.path.join(HERE, "tts_cache"); os.makedirs(cdir, exist_ok=True)
+            f = os.path.join(cdir, hashlib.sha1(text.encode()).hexdigest() + ".wav")
+            if not os.path.exists(f):
+                with lock:
+                    busy = job["proc"] is not None
+                if busy or not text:                     # never synthesise while the robot is working: the grasp model needs the GPU
+                    return self.send(204, b"", "audio/wav")
+                try:
+                    r = subprocess.run(["/usr/bin/python3", os.path.join(HERE, "voice_worker.py"), "tts", text], capture_output=True, timeout=40)
+                    if r.returncode != 0 or len(r.stdout) < 2000: return self.send(204, b"", "audio/wav")
+                    open(f, "wb").write(r.stdout)
+                except Exception:
+                    return self.send(204, b"", "audio/wav")
+            return self.send(200, open(f, "rb").read(), "audio/wav")
         if self.path.startswith("/api/kb"):
             from urllib.parse import urlparse, parse_qs
             qd = parse_qs(urlparse(self.path).query); q = (qd.get("q") or [""])[0]; doc = (qd.get("doc") or [""])[0]
@@ -498,6 +516,14 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.authed():
             return self.send(401, {"error": "口令不对"})
+        if self.path == "/api/asr":                      # raw 16 kHz mono wav in -> recognised text out (models on this machine)
+            raw = self.rfile.read(min(int(self.headers.get("Content-Length", 0) or 0), 4_000_000))
+            try:
+                r = subprocess.run(["/usr/bin/python3", os.path.join(HERE, "voice_worker.py"), "asr"], input=raw, capture_output=True, timeout=25)
+                text = r.stdout.decode("utf-8", "ignore").strip().splitlines()[-1] if r.stdout.strip() else ""
+                return self.send(200, {"ok": bool(text), "text": text, "err": "" if text else r.stderr.decode("utf-8", "ignore")[-200:]})
+            except Exception as e:
+                return self.send(200, {"ok": False, "text": "", "err": repr(e)[:200]})
         try:
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0)) or 0) or b"{}")
         except Exception:
