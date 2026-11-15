@@ -319,6 +319,8 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/index.html"):
             return self.send(200, open(os.path.join(HERE, "index.html"), "rb").read(), "text/html; charset=utf-8")
+        if self.path.startswith("/assistant"):
+            return self.send(200, open(os.path.join(HERE, "assistant.html"), "rb").read(), "text/html; charset=utf-8")
         if not self.authed():
             return self.send(401, {"error": "口令不对"})
         if self.path.startswith("/api/floor"):
@@ -347,7 +349,7 @@ class H(BaseHTTPRequestHandler):
                             speech.append(json.loads(raw_line))
                 except Exception:
                     speech = []
-            return self.send(200, {"job": j, "log": list(logbuf)[-120:], "history": list(history), "quick": quick(), "model": (open("/root/adam-data/infer/current_model.txt").read().strip() if os.path.exists("/root/adam-data/infer/current_model.txt") else "?"), "trials": trials, "pose": jread(NAVDIR + "/nav_pose.json"), "now": time.time(), "mission": jread(os.path.join(HERE, "mission.json")), "speech": speech, "calib": calib_load(), "waypoints": (jread(WPFILE) or {}).get("waypoints", {}),
+            return self.send(200, {"job": j, "log": list(logbuf)[-120:], "history": list(history), "quick": quick(), "model": (open("/root/adam-data/infer/current_model.txt").read().strip() if os.path.exists("/root/adam-data/infer/current_model.txt") else "?"), "trials": trials, "pose": jread(NAVDIR + "/nav_pose.json"), "now": time.time(), "mission": jread(os.path.join(HERE, "mission.json")), "speech": speech, "voice": list(_voice["log"])[-12:], "pending": (_voice["pending"][2] if _voice["pending"] and time.time() - _voice["t"] <= VOICE_WAIT_S else None), "calib": calib_load(), "waypoints": (jread(WPFILE) or {}).get("waypoints", {}),
                                    "cmds": {k: {"label": v[2], "moves": v[1]} for k, v in CMDS.items()}})
         self.send(404, {"error": "not found"})
 

@@ -1,0 +1,88 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小亚当 · 语音助手</title>
+<style>
+:root{--bg:#0f1b2d;--card:#182840;--ink:#eef3fb;--mut:#93a4bd;--line:#2a3d5c;--ok:#4ade80;--bad:#f87171;--ask:#fbbf24;--run:#60a5fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+h2{font-size:15px;margin:0 0 10px;color:var(--mut);font-weight:500}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pill{border-radius:999px;padding:3px 10px;font-size:13px;border:1px solid var(--line);color:var(--mut)}
+.pill.g{color:var(--ok);border-color:#1f6f43}.pill.r{color:var(--bad);border-color:#7f2a2a}
+#face{display:block;margin:6px auto 0;width:230px;height:230px}
+#mood{text-align:center;font-size:20px;font-weight:600;min-height:32px;margin-top:4px}
+#sub{text-align:center;color:var(--mut);font-size:14px;min-height:22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:1px solid var(--line);background:#1f3352;color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer}
+.chip:hover{border-color:var(--run)}.chip.stop{background:#7f1d1d;border-color:#b91c1c;font-weight:700}
+.chip.yes{background:#14532d;border-color:#16a34a}.chip.no{background:#3b3b3b}
+#confirm{display:none;margin-top:12px;border:1px solid var(--ask);border-radius:12px;padding:12px;background:#3a2f0b}
+.row{display:flex;gap:8px;margin-top:12px}
+input{flex:1;font:inherit;background:#0f1b2d;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:10px 14px;min-width:0}
+#chat{height:230px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.b{max-width:85%;padding:8px 12px;border-radius:14px;font-size:15px}
+.b.me{align-self:flex-end;background:#2563eb}.b.bot{align-self:flex-start;background:#22375a}
+.b small{display:block;color:var(--mut);font-size:11px}
+#steps{display:grid;gap:4px;max-height:420px;overflow:auto}
+.st{display:flex;gap:8px;align-items:center;padding:5px 8px;border-radius:8px;font-size:14px;color:var(--mut)}
+.st i{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:12px;flex:none}
+.st.done{color:#b7c6dc}.st.done i{background:#14532d;border-color:#16a34a;color:#fff}
+.st.cur{background:#1e3a8a;color:#fff}.st.cur i{background:var(--run);border-color:var(--run);color:#0f1b2d}
+.st.fail{background:#7f1d1d;color:#fff}.st.fail i{background:var(--bad);border-color:var(--bad);color:#0f1b2d}
+#gate{max-width:360px;margin:90px auto}
+a{color:var(--run)}
+</style></head><body>
+<div id="gate" class="card" hidden><h2>输入队伍口令</h2><div class="row"><input id="key" type="password" placeholder="口令"><button class="chip" onclick="enter()">进入</button></div><div id="gerr" style="color:var(--bad);margin-top:8px"></div></div>
+<div id="app" class="wrap" hidden>
+ <div class="card">
+  <div class="pills" id="pills"></div>
+  <svg id="face" viewBox="0 0 230 230">
+   <rect x="109" y="8" width="12" height="26" rx="6" fill="#5b7bb0"/><circle id="ant" cx="115" cy="10" r="9" fill="#4ade80"/>
+   <rect x="25" y="34" width="180" height="150" rx="42" fill="#dfe9f7"/><rect x="40" y="52" width="150" height="100" rx="30" fill="#0f1b2d"/>
+   <g id="eyes"><rect id="eL" x="72" y="82" width="22" height="34" rx="11" fill="#4ade80"/><rect id="eR" x="136" y="82" width="22" height="34" rx="11" fill="#4ade80"/></g>
+   <rect id="mouth" x="100" y="128" width="30" height="6" rx="3" fill="#4ade80"/>
+   <circle cx="52" cy="166" r="7" fill="#f9a8d4" opacity=".7"/><circle cx="178" cy="166" r="7" fill="#f9a8d4" opacity=".7"/>
+   <rect x="8" y="92" width="14" height="40" rx="7" fill="#5b7bb0"/><rect x="208" y="92" width="14" height="40" rx="7" fill="#5b7bb0"/>
+   <rect x="70" y="190" width="90" height="26" rx="13" fill="#5b7bb0"/>
+  </svg>
+  <div id="mood">你好，我是小亚当</div><div id="sub">我可以帮你指挥机器人</div>
+  <div id="confirm"><b id="ctext"></b><div class="chips"><button class="chip yes" onclick="say_('确认')">确认，急停有人守着</button><button class="chip no" onclick="say_('取消')">取消</button></div></div>
+  <div class="chips" id="caps"></div>
+  <div class="row"><input id="t" placeholder="对我说，或者在这里打字" onkeydown="if(event.key==='Enter')say_()"><button class="chip" id="mic" onclick="mic()">🎤</button></div>
+ </div>
+ <div style="display:grid;gap:16px;align-content:start">
+  <div class="card"><h2>对话</h2><div id="chat"></div></div>
+  <div class="card"><h2>任务状态 <span id="mstat"></span></h2><div id="steps"><span style="color:var(--mut)">还没有任务。说“取沙包”开始。</span></div>
+  <p style="color:var(--mut);font-size:13px;margin:10px 0 0">位置 <span id="pos">—</span> · 模型 <span id="model">—</span> · <a href="/">打开完整控制台</a></p></div>
+ </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);let KEY=sessionStorage.getItem('k')||localStorage.getItem('adam_k')||'',WHO=sessionStorage.getItem('w')||'助手';
+const CAPS=[['取沙包','去红区取沙包，送到绿区'],['巡航','只走一圈底盘，不抓'],['抬手','手臂到起始姿态'],['放下手臂','手臂自然垂下'],['检查连接','看设备在不在线']];
+async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{'X-Key':KEY,'Content-Type':'application/json'},body:b?JSON.stringify(Object.assign({who:WHO},b)):undefined});if(r.status==401)throw new Error('auth');return r.json()}
+async function enter(){KEY=$('key').value.trim();try{await api('/api/state');sessionStorage.setItem('k',KEY);start()}catch(e){$('gerr').textContent='口令不对'}}
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=1.05;u.pitch=1.25;u.onstart=()=>talking=true;u.onend=()=>talking=false;speechSynthesis.speak(u)}catch(e){}}
+let talking=false,state='idle',lastN=-1,seenSpeech=0;
+const COL={idle:'#4ade80',ask:'#fbbf24',run:'#60a5fa',bad:'#f87171',off:'#93a4bd'};
+function face(s){state=s;const c=COL[s];for(const id of['eL','eR','mouth','ant'])$(id).setAttribute('fill',c)}
+setInterval(()=>{const e=[$('eL'),$('eR')];e.forEach(x=>{x.setAttribute('height',4);x.setAttribute('y',97)});setTimeout(()=>e.forEach(x=>{x.setAttribute('height',34);x.setAttribute('y',82)}),140)},3600);
+setInterval(()=>{const m=$('mouth');if(talking){const h=6+Math.random()*16;m.setAttribute('height',h);m.setAttribute('y',131-h/2);m.setAttribute('rx',6)}else if(state==='run'){m.setAttribute('height',6);m.setAttribute('y',128);m.setAttribute('width',16+10*Math.abs(Math.sin(Date.now()/300)));m.setAttribute('x',107-5*Math.abs(Math.sin(Date.now()/300)))}else{m.setAttribute('height',6);m.setAttribute('y',128);m.setAttribute('width',30);m.setAttribute('x',100);m.setAttribute('rx',3)}},110);
+async function say_(t){t=t||$('t').value.trim();if(!t)return;$('t').value='';const j=await api('/api/voice',{text:t});if(j.say)speak(j.say);tick()}
+function mic(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){bub('bot','这个浏览器不能直接收音。请打字，或者用队友的语音程序对我说。');return}const r=new R();r.lang='zh-CN';$('mic').textContent='👂';r.onresult=e=>say_(e.results[0][0].transcript);r.onerror=()=>bub('bot','没听清，可以打字告诉我。');r.onend=()=>$('mic').textContent='🎤';r.start()}
+function bub(k,t,at){const d=document.createElement('div');d.className='b '+k;d.innerHTML=(at?`<small>${at}</small>`:'')+String(t).replace(/</g,'&lt;');$('chat').appendChild(d);$('chat').scrollTop=1e6}
+async function tick(){let j;try{j=await api('/api/state')}catch(e){return}const q=j.quick||{},dok=q.data_age!==null&&q.data_age<2,on=q.robot&&dok;
+ const P=(ok,t)=>`<span class="pill ${ok?'g':'r'}">${ok?'●':'✕'} ${t}</span>`;$('pills').innerHTML=P(q.robot,'机器人')+P(dok,'数据')+P(q.server,'模型')+P(q.client,'客户端');
+ const v=j.voice||[];if(v.length!==lastN){$('chat').innerHTML='';v.forEach(h=>bub(h.status==='heard'?'me':'bot',h.text,h.at));lastN=v.length}
+ const sp=j.speech||[];if(sp.length){const last=sp[sp.length-1];if(seenSpeech&&last.ts>seenSpeech&&last.status!=='voice'&&last.status!=='ask'&&last.status!=='stop'){bub('bot',last.text,last.at);speak(last.text)}seenSpeech=last.ts}
+ const m=j.mission||{},busy=j.job&&j.job.name;
+ if(j.pending){face('ask');$('mood').textContent='等你确认';$('sub').textContent='说“确认”或“取消”';$('confirm').style.display='block';$('ctext').textContent='将要执行：'+j.pending+'。机器人会运动。'}
+ else{$('confirm').style.display='none';if(!on){face('off');$('mood').textContent='机器人没连上';$('sub').textContent='我先等它上线'}
+  else if(busy){face('run');$('mood').textContent='正在执行';$('sub').textContent=j.job.label+(m.steps&&m.current?`（第 ${m.current} 步）`:'')}
+  else if(m.status==='失败'){face('bad');$('mood').textContent='上一次没走完';$('sub').textContent=(m.note||'').slice(0,40)}
+  else{face('idle');$('mood').textContent='待命中';$('sub').textContent='我能帮你做下面这些事'}}
+ if(m.steps){$('mstat').textContent='· '+(m.status||'')+(m.at?' '+m.at:'');$('steps').innerHTML=m.steps.map(s=>{const cur=m.current==s.n,done=m.current>s.n||m.status==='完成';const c=cur?(m.status==='失败'?'fail':(m.status==='完成'?'done':'cur')):(done?'done':'');return `<div class="st ${c}"><i>${done&&!cur?'✓':s.n}</i>${s.title}</div>`}).join('');const c=document.querySelector('.st.cur,.st.fail');if(c)c.scrollIntoView({block:'nearest'})}
+ if(j.pose)$('pos').textContent=`右 ${(j.pose.right_m*100).toFixed(0)} cm，前 ${(j.pose.forward_m*100).toFixed(0)} cm`;$('model').textContent=(j.model||'').replace('adam_','').replace('_pytorch','')}
+function start(){$('gate').hidden=true;$('app').hidden=false;$('caps').innerHTML=CAPS.map(c=>`<button class="chip" title="${c[1]}" onclick="say_('${c[0]}')">${c[0]}</button>`).join('')+`<button class="chip stop" onclick="say_('停')">停</button>`;tick();setInterval(tick,1500)}
+(async()=>{try{if(!KEY)throw 0;await api('/api/state');start()}catch(e){$('gate').hidden=false}})();
+</script></body></html>
