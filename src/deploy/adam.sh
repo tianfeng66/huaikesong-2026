@@ -5,7 +5,8 @@
 #   adam watch [sec]    only look: table distance + sandbag position (publishes nothing)
 #   adam replay         replay training episode 154 at half speed (no model) - proves B70 can move the arms
 #   adam link | linkwait [sec]   are all links up (robot, model server, client, robot data)? linkwait waits until they are
-#   adam pose [right|left|zero]   zero = official zero.py pose; otherwise arms ease (10 s) to the start pose of today's data for that hand (no argument: v1 pose)
+#   adam savedown             remember the arms' current pose as "fully down"; adam pose down eases the arms back to it (10 s)
+#   adam pose [right|left|zero|down]   zero = official zero.py pose; otherwise arms ease (10 s) to the start pose of today's data for that hand (no argument: v1 pose)
 #   adam nav where|reset P|plan P|go P   chassis: believed position / set position / show route / DRIVE to waypoint
 #   adam servo [act]    creep to centre the sandbag; without 'act' it only prints the velocity it would send
 #   adam release [right|left]   open that gripper (UNTESTED on the robot)
@@ -57,7 +58,10 @@ case "${1:-}" in
           esac ;;
   watch)  bash $C exec python /outputs/ws/enter_workspace.py --mode watch --seconds "${2:-30}" ;;
   replay) bash $C exec python /outputs/ws/ep_tool.py replay /outputs/ds/ep154.npz --speed 0.5 --ramp-s 10 ${ADAM_YES:+--yes} ;;
-  pose)   set -- "$1" "$(resolve_hand "${2:-v1}")"; echo "hand: $2"
+  savedown) bash $C exec python /outputs/ws/save_pose.py /outputs/ds/down.npz ;;   # remember the arms' pose right now as "fully down"
+  pose)   [ "${2:-}" = down ] && { [ -f $D/outputs/ds/down.npz ] || { echo "NO DOWN POSE YET: put the arms fully down once (VR or by hand), then press 记住放下位"; exit 2; }
+            bash $C exec python /outputs/ws/safe_pose.py /outputs/ds/down.npz --ramp-s 10 ${ADAM_YES:+--yes}; exit; }
+          set -- "$1" "$(resolve_hand "${2:-v1}")"; echo "hand: $2"
           [ "${2:-}" = zero ] && { bash $C exec python examples/teleavatar_v2/zero.py; exit; }   # official zero.py pose
           bash $C exec python /outputs/ws/safe_pose.py "$(start_file "${2:-v1}")" --ramp-s 10 ${ADAM_YES:+--yes} ;;
   run)    set -- "$1" "${2:-15}" "$(resolve_hand "${3:-v1}")"; echo "hand: $3"
