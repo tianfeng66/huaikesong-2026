@@ -12,7 +12,7 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import goto as G
 
-ROUTE = [("P1", 3), ("P5", 0), ("P4", 0), ("P3", 3), ("P4", 0), ("P5", 12), ("P1", 0), ("P2", 3)]   # (waypoint, seconds to stay there)
+ROUTE = [("P1", 0), ("P2", 2), ("P3", 3), ("P4", 0), ("P5", 12), ("P1", 0), ("P2", 3)]   # (waypoint, seconds to stay there)
 DT = 1 / G.RATE
 
 

@@ -20,21 +20,20 @@ YELLOW_HOLD_S = 12            # rule: 10-15 s in the yellow zone on the way back
 GRASP_S = 30
 
 # (title, command or None, moves the robot?, text that must appear in the output or None, time limit s)
-STEPS = [
+STEPS = [   # captain's workflow (11-15): P0 start -> raise arms -> P1 -> P2 -> slide to P3 -> grasp -> back to P4 -> slide to P5 (hold) -> green side to deliver
     ("确认指令并播报", ["say", "收到指令，前往红区取物"], False, None, 10),
-    ("底盘：从起点到抬手极限位", [ADAM, "nav", "go", "P1"], True, "ARRIVED", 60),
-    ("手臂：在极限位抬到起始姿态", [ADAM, "pose"], True, None, 40),
-    ("底盘：到黄区", [ADAM, "nav", "go", "P5"], True, "ARRIVED", 90),
-    ("底盘：到红区远位", [ADAM, "nav", "go", "P4"], True, "ARRIVED", 90),
-    ("底盘：进入红区工作位", [ADAM, "nav", "go", "P3"], True, "ARRIVED", 60),
+    ("手臂：在起点抬到起始姿态", [ADAM, "pose"], True, None, 40),
+    ("底盘：P0 → P1 抬手极限位", [ADAM, "nav", "go", "P1"], True, "ARRIVED", 60),
+    ("底盘：P1 → P2 绿区工作位", [ADAM, "nav", "go", "P2"], True, "ARRIVED", 60),
+    ("底盘：P2 → P3 平移到红区工作位", [ADAM, "nav", "go", "P3"], True, "ARRIVED", 120),
     ("识别：确认沙包在工作区", [ADAM, "watch", "6"], False, "on target", 40),
     ("抓取：VLA 模型", [ADAM, "run", str(GRASP_S)], True, "Episode completed", GRASP_S + 60),
     ("确认：手里夹着东西", [ADAM, "holding"], False, "HOLDING", 15),
-    ("底盘：退出到红区远位", [ADAM, "nav", "go", "P4"], True, "ARRIVED", 60),
-    ("底盘：回到黄区", [ADAM, "nav", "go", "P5"], True, "ARRIVED", 90),
+    ("底盘：P3 → P4 后退到红区远位", [ADAM, "nav", "go", "P4"], True, "ARRIVED", 60),
+    ("底盘：P4 → P5 平移到黄区", [ADAM, "nav", "go", "P5"], True, "ARRIVED", 90),
     (f"黄区洗消：停留 {YELLOW_HOLD_S} 秒", ["hold", str(YELLOW_HOLD_S)], False, None, YELLOW_HOLD_S + 5),
-    ("底盘：到绿区一侧的极限位", [ADAM, "nav", "go", "P1"], True, "ARRIVED", 90),
-    ("底盘：进入绿区工作位", [ADAM, "nav", "go", "P2"], True, "ARRIVED", 60),
+    ("底盘：P5 → P1 回到绿区一侧", [ADAM, "nav", "go", "P1"], True, "ARRIVED", 90),
+    ("底盘：P1 → P2 绿区工作位", [ADAM, "nav", "go", "P2"], True, "ARRIVED", 60),
     ("交付：放到桌上 / 交到人手（握稳才松爪）", ["todo", "交付动作和握稳判断尚未实现"], False, None, 5),
     ("播报任务完成", ["say", "任务完成"], False, None, 10),
 ]
@@ -42,7 +41,7 @@ STEPS = [
 
 MEMORY = os.environ.get("MISSION_MEMORY", os.path.join(os.path.dirname(STATE), "memory.json"))
 RETRY = {"确认：手里夹着东西": ("底盘：退出到红区远位*", 2), "识别：确认沙包在工作区": (None, 0)}   # failed step -> (plan, max extra attempts)
-REGRASP = ["底盘：退出到红区远位", "手臂：在极限位抬到起始姿态", "底盘：进入红区工作位", "识别：确认沙包在工作区", "抓取：VLA 模型", "确认：手里夹着东西"]
+REGRASP = ["底盘：P3 → P4 后退到红区远位", "手臂：在起点抬到起始姿态", "底盘：P2 → P3 平移到红区工作位", "识别：确认沙包在工作区", "抓取：VLA 模型", "确认：手里夹着东西"]
 mem = {"events": [], "sandbag_last_seen": None, "holding": None, "grasp_attempts": 0, "pose_at": None}
 
 
