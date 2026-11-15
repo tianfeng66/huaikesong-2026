@@ -17,8 +17,30 @@ import argparse, json, os, subprocess, sys, time
 
 ADAM = os.environ.get("ADAM", "/root/adam-data/deploy/adam.sh")
 STATE = os.environ.get("MISSION_STATE", "/root/adam-data/ui/mission.json")
+SPEECH_FILE = os.environ.get("MISSION_SPEECH_FILE", os.path.join(os.path.dirname(STATE), "mission_speech.jsonl"))
 YELLOW_HOLD_S = 12            # rule: 10-15 s in the yellow zone on the way back
 GRASP_S = 30
+_speech_seq = 0
+
+
+def emit_speech(text, step=None, status=""):
+    """Append a structured speech event for the voice service without blocking mission execution."""
+    global _speech_seq
+    _speech_seq += 1
+    payload = {
+        "seq": _speech_seq,
+        "ts": time.time(),
+        "at": time.strftime("%H:%M:%S"),
+        "text": str(text),
+        "step": step,
+        "status": status,
+    }
+    try:
+        os.makedirs(os.path.dirname(SPEECH_FILE) or ".", exist_ok=True)
+        with open(SPEECH_FILE, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
 
 # (title, command or None, moves the robot?, text that must appear in the output or None, time limit s)
 HAND = os.environ.get("MISSION_HAND", "right")      # which hand grasps: right | left
@@ -80,12 +102,14 @@ def save(i, status, note="", started=None):
         print("state not saved:", e)
 
 
-def builtin(cmd):
+def builtin(cmd, step_num=None):
     kind = cmd[0]
-    if kind == "say":      # hook for the TTS teammate: replace the print with a call to the speech service
+    if kind == "say":      # hook for the TTS teammate: emit speech event + print
+        emit_speech(cmd[1], step=step_num, status="say")
         print("[播报]", cmd[1]); return 0, cmd[1]
     if kind == "hold":
         n = int(cmd[1])
+        emit_speech(f"已到黄区，开始停留{n}秒。", step=step_num, status="hold")
         for k in range(n, 0, -1):
             print(f"[计时] 黄区停留，还剩 {k} 秒", flush=True); time.sleep(1)
         return 0, "hold done"
@@ -99,7 +123,7 @@ def run_step(i, act):
     if not act:
         print(f"  {i+1:>2}. {title:<28} {'[会动]' if moves else '      '}  {' '.join(cmd)}"); return True
     print(f"\n=== 第 {i+1} 步：{title} ===", flush=True)
-    b = builtin(cmd)
+    b = builtin(cmd, step_num=i + 1)
     if b is not None:
         return b[0] == 0
     try:
@@ -131,6 +155,8 @@ def main():
         print("任务步骤（预览，不执行）："); [run_step(i, False) for i in range(len(STEPS))]
         save(None, "预览"); print("\n加 --act 才会执行；加 --pause 每个会动的步骤前等回车。"); return 0
     t0 = time.strftime("%H:%M:%S"); titles = [s[0] for s in STEPS]; queue = list(idx) * max(1, a.loops if not a.only else 1); regrasps = 0
+    if a.no_grasp:
+        emit_speech("收到，开始底盘巡航。", status="start")
     while queue:
         i = queue.pop(0)
         save(i, "执行中", started=t0)
@@ -141,7 +167,9 @@ def main():
             continue
         if STEPS[i][0] == "确认：手里夹着东西" and regrasps < 2 and not a.only:
             regrasps += 1; print(f"\n没夹住，第 {regrasps} 次重抓：退回远位 → 抬手 → 重新对准 → 再抓")
+            emit_speech(f"没有抓稳，准备第{regrasps}次重抓。", step=i + 1, status="regrasp")
             remember("regrasp", attempt=regrasps); queue = [titles.index(t) for t in REGRASP] + queue; continue
+        emit_speech(f"第{i+1}步执行失败，已暂停。", step=i + 1, status="fail")
         save(i, "失败", f"第 {i+1} 步「{STEPS[i][0]}」失败，可用 --from {i+1} 重试", started=t0); remember("abort", n=i + 1); return 1
     save(idx[-1], "完成", started=t0); remember("done"); print("\n任务完成"); return 0
 
@@ -150,4 +178,6 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except KeyboardInterrupt:
-        subprocess.run([ADAM, "halt"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); print("\n已中断，已发停止"); sys.exit(130)
+        subprocess.run([ADAM, "halt"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        emit_speech("任务已中断并停止。", status="abort")
+        print("\n已中断，已发停止"); sys.exit(130)

@@ -1,0 +1,33 @@
+{
+  "router_threshold": 0.55,
+  "chat": {
+    "endpoint": "http://127.0.0.1:18139/v1/chat/completions",
+    "model": "deepseek-local",
+    "temperature": 0.35,
+    "top_p": 0.85,
+    "max_tokens": 40,
+    "repeat_penalty": 1.12
+  },
+  "tts": {
+    "host": "127.0.0.1",
+    "port": 18137,
+    "voice_id": "atipiu_voice02_116s_v1",
+    "instruction": "用自然温暖、关切的语气说话，语速适中，情绪轻柔真诚，不要夸张。",
+    "cfg_scale": 2.0,
+    "first_cfg_scale": 1.0,
+    "cache_dir": "state/audio_cache"
+  },
+  "memory": {
+    "path": "state/memory.json",
+    "max_turns": 40,
+    "prompt_turns": 6
+  },
+  "robot_api": {
+    "enabled": "auto",
+    "url": "http://127.0.0.1:18790",
+    "key_file": "/root/adam-data/ui/ui.key",
+    "guarded": true,
+    "dry_run": false,
+    "who": "voice"
+  }
+}
