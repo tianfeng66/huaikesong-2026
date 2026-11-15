@@ -124,6 +124,11 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, open(os.path.join(HERE, "index.html"), "rb").read(), "text/html; charset=utf-8")
         if not self.authed():
             return self.send(401, {"error": "口令不对"})
+        if self.path.startswith("/api/floor"):
+            try:
+                return self.send(200, open(os.path.join(HERE, "floor.jpg"), "rb").read(), "image/jpeg")
+            except Exception:
+                return self.send(404, {"error": "no floor image"})
         if self.path.startswith("/api/map"):
             return self.send(200, jread(NAVDIR + "/nav/waypoints.json") or {})
         if self.path.startswith("/api/pose"):
