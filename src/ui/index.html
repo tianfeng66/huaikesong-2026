@@ -45,6 +45,19 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="step"><div class="n">6</div><div class="d"><b>模型抓取（VLA）</b><span class="mut">指令：Pick up the red sandbag. 到时间自动停。</span></div><select id="rsec"><option value="15">15 秒</option><option value="30">30 秒</option><option value="45">45 秒</option></select><button class="move" onclick="move('run',rsec.value)">开始抓</button></div>
 </div></div>
 
+<div class="card" id="calibcard"><h2>标定任务（不用尺子）<span class="mut" id="calibsum" style="font-weight:400"></span></h2>
+<p class="mut" style="margin-top:0">做法：人把车停到地上的记号上，点「记录」，程序自动抄下此刻轮子计步的读数。靠「回到黄区读数是否回零」来判断这次标定可不可信。</p>
+<div class="steps">
+<div class="step"><div class="n">1</div><div class="d"><b>定原点</b><span class="mut">VR 手柄把车开到黄区黄胶带记号上，面朝墙摆正，然后点右边。</span></div><label class="mut"><input type="checkbox" id="ck_origin" onchange="calib('check',{id:'origin',done:this.checked})" style="min-height:auto"> 已摆正</label><button onclick="run('navreset','P5')">定原点</button></div>
+<div class="step"><div class="n">2</div><div class="d"><b>依次开到记号，停稳 3 秒，点对应的「记录」</b><span class="mut">建议顺序：P4 → P3 → 黄区 → P2 → P1 → P0 → 黄区。车在动时不让记录。</span></div></div>
+<div class="row" style="padding-left:36px"><button onclick="calib('record',{wp:'P4'})">记录 P4 红区远位</button><button onclick="calib('record',{wp:'P3'})">记录 P3 红区工作位</button><button onclick="calib('record',{wp:'P5'})">记录 P5 回到黄区</button><button onclick="calib('record',{wp:'P2'})">记录 P2 绿区工作位</button><button onclick="calib('record',{wp:'P1'})">记录 P1 抬手极限位</button><button onclick="calib('record',{wp:'P0'})">记录 P0 起点</button><button onclick="calib('undo',{})">撤销上一条</button></div>
+<table id="calibtab" style="margin:8px 0 0 36px;width:calc(100% - 36px)"></table>
+<div class="step"><div class="n">3</div><div class="d"><b>看结论，再决定用不用</b><span class="mut" id="calibverdict">还没有记录。</span></div><button class="pri" onclick="if(confirm('把记录的位置设为新的点位坐标？旧坐标会自动备份。'))calib('apply',{})">用这次的结果更新点位</button><button onclick="if(confirm('清空这次标定的全部记录？'))calib('clear',{})">清空重来</button></div>
+<div class="step"><div class="n">4</div><div class="d"><b>程序开车后目测</b><span class="mut">切到 API 模式后，用下面「底盘定点行驶」开到各点，目测车离地面记号差多少。</span></div></div>
+<div class="row" style="padding-left:36px" id="eyeballs"></div>
+<div class="step"><div class="n">5</div><div class="d"><b>备注</b><span class="mut">「看沙包」的读数、方向试探那一行、遇到的问题，都可以贴在这里，助手能看到。</span></div></div>
+<div style="padding-left:36px"><textarea id="calibnotes" rows="3" style="width:100%;font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px" onchange="calib('notes',{text:this.value})" placeholder="例如：probe: commanded forward, measured right +0.1 cm forward +1.4 cm"></textarea></div>
+</div></div>
 <div class="card"><h2>任务步骤（第四题：长任务规划）<button onclick="run('missionplan')" style="float:right;min-height:30px;padding:3px 12px">刷新步骤</button></h2>
 <div id="mission" class="mut">点「刷新步骤」查看完整流程。目前只能预览，不能从这里一键执行。</div></div>
 <div class="card"><h2>底盘定点行驶 <span class="mut">原点 = 黄区停车记号；全程面朝墙，只平移</span></h2>
@@ -74,7 +87,7 @@ async function tick(){try{const {j}=await api('/api/state');const q=j.quick;
  const busy=!!j.job.name;$('s_job').textContent=busy?`${j.job.label}（${j.job.who}，${j.job.sec} 秒）`:'空闲';$('s_job').className=busy?'warn':'ok';$('busy').textContent=busy?'执行中…':'';
  document.querySelectorAll('.steps button,.row button.move').forEach(b=>b.disabled=busy);
  const L=$('log'),atEnd=L.scrollTop+L.clientHeight>=L.scrollHeight-30;L.textContent=j.log.join('\n');if(atEnd)L.scrollTop=L.scrollHeight;
- drawMap(j.pose,j.now);drawMission(j.mission);const T=j.trials||[];$('ttab').innerHTML='<tr><th>时间</th><th>谁</th><th>位置</th><th>朝沙包</th><th>合爪</th><th>抓起</th><th>动作</th><th>备注</th></tr>'+T.slice().reverse().map(t=>`<tr><td>${t.t}</td><td>${t.who}</td><td>${t.pos}</td><td>${t.reach}</td><td>${t.close}</td><td>${t.lift}</td><td>${t.smooth}</td><td>${esc(t.note)}</td></tr>`).join('');
+ drawMap(j.pose,j.now);drawMission(j.mission);drawCalib(j.calib,j.waypoints||{});if(MAP&&j.waypoints)MAP.waypoints=j.waypoints;const T=j.trials||[];$('ttab').innerHTML='<tr><th>时间</th><th>谁</th><th>位置</th><th>朝沙包</th><th>合爪</th><th>抓起</th><th>动作</th><th>备注</th></tr>'+T.slice().reverse().map(t=>`<tr><td>${t.t}</td><td>${t.who}</td><td>${t.pos}</td><td>${t.reach}</td><td>${t.close}</td><td>${t.lift}</td><td>${t.smooth}</td><td>${esc(t.note)}</td></tr>`).join('');
  const ok=T.filter(t=>t.lift=='是').length;$('tsum').textContent=T.length?`已记 ${T.length} 次，抓起 ${ok} 次`:'还没有记录';}catch(e){if(e.message=='auth'){$('app').hidden=true;$('gate').hidden=false}else{$('busy').textContent='连不上 B70'}}}
 function set(id,v,a,b,soft){const e=$(id);e.textContent=v?a:b;e.className=v?'ok':(soft?'mut':'bad')}
 function esc(s){return String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
@@ -107,6 +120,22 @@ function drawMap(pose,now){window._pose=pose;window._now=now;if(!MAP||!MAP.map)r
  $('map').innerHTML=h}
 function mapFull(){const c=$('mapcard');if(document.fullscreenElement)document.exitFullscreen();else if(c.requestFullscreen)c.requestFullscreen()}
 function drawMission(m){if(!m||!m.steps)return;$('mission').innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px">'+m.steps.map(s=>{const cur=m.current==s.n,done=m.current>s.n||(m.status=='完成');const bg=cur?(m.status=='失败'?'#fee2e2':'#ffedd5'):(done?'#dcfce7':'#fff');return `<span style="border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:${bg};color:#111;font-size:14px">${s.n}. ${s.title}${s.moves?' <b style="color:#9a3412">动</b>':''}</span>`}).join('')+'</div><p class="mut" style="margin:8px 0 0">状态：'+m.status+(m.note?'，'+esc(m.note):'')+'（'+m.at+'）。带「动」字的步骤会让机器人运动。</p>'}
+
+const EYE=[['go_p4','P5→P4'],['go_p3','P4→P3'],['back_p5','回到 P5'],['go_p1','到 P1'],['go_p2','到 P2']],EYEOPT=['未测','压在记号上','差一个拳头（约 10 cm）','差一个脚掌（约 25 cm）','差更多'];
+async function calib(action,extra){const {status,j}=await api('/api/calib',Object.assign({action},extra||{}));if(status!=200)toast(j.msg||'失败');tick()}
+function drawCalib(c,wps){if(!c)return;const R=c.records||[];$('ck_origin').checked=!!(c.checks||{}).origin;
+ let h='<tr><th>时间</th><th>记录为</th><th>读数：右 / 前（厘米）</th><th>车头偏</th><th>和现有点位相差</th><th>谁</th></tr>';
+ for(const r of R){const w=wps[r.wp]||{};const d=Math.hypot(r.right_cm-(w.right_cm||0),r.forward_cm-(w.forward_cm||0));h+=`<tr><td>${r.t}</td><td><b>${r.wp}</b></td><td>${r.right_cm} / ${r.forward_cm}</td><td>${r.heading_deg}°</td><td>${d.toFixed(0)} cm</td><td>${esc(r.who)}</td></tr>`}
+ $('calibtab').innerHTML=R.length?h:'';
+ const p5=R.filter(r=>r.wp=='P5'),got=[...new Set(R.filter(r=>r.wp!='P5').map(r=>r.wp))];let v='';
+ if(!R.length)v='还没有记录。';else{
+  if(p5.length){const l=p5[p5.length-1],cl=Math.hypot(l.right_cm,l.forward_cm);v+=`回到黄区时读数偏了 <span style="font-weight:700;color:#111">${cl.toFixed(0)} 厘米</span>，车头偏 ${l.heading_deg}°。`+(cl<=10&&Math.abs(l.heading_deg)<=5?'<span class="ok">可信，可以更新点位。</span>':(cl<=20?'<span class="warn">勉强可用，建议再走一遍。</span>':'<span class="bad">不可信：回黄区重新定原点再来。</span>'))}
+  else v+='<span class="warn">还没有「回到黄区」的记录，无法判断这次标定可不可信。</span>';
+  v+=` 已记录的点：${got.join('、')||'无'}。`;if(c.applied)v+=` <span class="ok">已于 ${c.applied.t} 应用。</span>`}
+ $('calibverdict').innerHTML=v;$('calibsum').textContent=R.length?`　已记 ${R.length} 条`:'';
+ const e=c.eyeball||{};if(!$('eyeballs').dataset.ready){$('eyeballs').innerHTML=EYE.map(([id,t])=>`<label class="mut">${t} <select id="eye_${id}" onchange="calib('eyeball',{id:'${id}',value:this.value})">${EYEOPT.map(o=>`<option>${o}</option>`).join('')}</select></label>`).join('');$('eyeballs').dataset.ready=1}
+ for(const [id] of EYE){const el=$('eye_'+id);if(el&&document.activeElement!==el)el.value=e[id]||'未测'}
+ const n=$('calibnotes');if(document.activeElement!==n)n.value=c.notes||''}
 async function run(cmd,arg,guarded){const {status,j}=await api('/api/run',{cmd,arg,guarded:!!guarded});if(status!=200)toast(j.msg||'失败');tick()}
 function move(cmd,arg){const names={replay:'回放昨晚动作',pose:'手臂到起始姿态',run:'模型抓取 '+(arg||'')+' 秒',navgo:'底盘开到 '+(arg||'')};$('dt').textContent='机器人将会运动';$('dm').textContent='即将执行：'+names[cmd];$('dg').checked=false;$('dok').onclick=()=>{if(!$('dg').checked){toast('请先勾选确认');return}$('dlg').close();run(cmd,arg,true)};$('dlg').showModal()}
 async function stopAll(){await api('/api/stop',{});tick()}

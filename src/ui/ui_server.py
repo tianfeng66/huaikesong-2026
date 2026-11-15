@@ -41,6 +41,74 @@ def wp(a):
     return a
 
 
+CALIB = os.path.join(HERE, "calib.json")
+WPFILE = NAVDIR + "/nav/waypoints.json"
+
+
+def calib_load():
+    return jread(CALIB) or {"records": [], "checks": {}, "eyeball": {}, "notes": "", "applied": None}
+
+
+def calib_save(c):
+    tmp = CALIB + ".tmp"; json.dump(c, open(tmp, "w", encoding="utf-8"), ensure_ascii=False); os.replace(tmp, CALIB)
+
+
+def calib_op(body, who):
+    """Calibration without a tape measure: the robot is parked on a floor mark by hand, we store what odometry reads there."""
+    c = calib_load(); act = body.get("action")
+    if act == "record":
+        w = str(body.get("wp", ""))
+        if w not in ("P0", "P1", "P2", "P3", "P4", "P5"):
+            return 400, "点位不对"
+        p = jread(NAVDIR + "/nav_pose.json")
+        if not p or p.get("src") != "odom" or time.time() - p.get("epoch", 0) > 2 or (p.get("enc_age") is None or p["enc_age"] > 1):
+            return 400, "位置程序没在运行或数据不新鲜：先在第 1 步启动客户端"
+        if p.get("known") is False:
+            return 400, "还没定原点：先把车停到黄区记号上，点「定原点」"
+        if abs(p.get("speed_cm_s", 0)) > 1.5:
+            return 400, "车还在动：停稳 3 秒再记录"
+        c["records"].append({"wp": w, "right_cm": round(p["right_m"] * 100, 1), "forward_cm": round(p["forward_m"] * 100, 1),
+                             "heading_deg": round(p["heading_rad"] * 57.2958, 1), "t": time.strftime("%H:%M:%S"), "who": who})
+    elif act == "undo":
+        if c["records"]: c["records"].pop()
+    elif act == "check":
+        c["checks"][str(body.get("id"))[:20]] = bool(body.get("done"))
+    elif act == "eyeball":
+        c["eyeball"][str(body.get("id"))[:20]] = str(body.get("value"))[:20]
+    elif act == "notes":
+        c["notes"] = str(body.get("text", ""))[:1500]
+    elif act == "clear":
+        c = {"records": [], "checks": {}, "eyeball": {}, "notes": c.get("notes", ""), "applied": None}
+    elif act == "apply":
+        d = jread(WPFILE)
+        if not d:
+            return 500, "读不到点位文件"
+        by = {}
+        for r in c["records"]:
+            by.setdefault(r["wp"], []).append(r)
+        p5 = by.get("P5", [])
+        if p5 and max(abs(p5[-1]["right_cm"]), abs(p5[-1]["forward_cm"])) > 20:
+            return 400, "回到黄区时读数偏了 20 厘米以上，这次标定不可靠：回黄区重新定原点，再记一遍"
+        changed = []
+        for w, rs in by.items():
+            if w == "P5":
+                continue
+            r = sum(x["right_cm"] for x in rs) / len(rs); f = sum(x["forward_cm"] for x in rs) / len(rs)
+            old = d["waypoints"][w]; changed.append(f"{w}: ({old['right_cm']},{old['forward_cm']}) -> ({round(r)},{round(f)})")
+            old.update(right_cm=round(r), forward_cm=round(f), note=f"真机标定 {time.strftime('%m-%d %H:%M')}（{len(rs)} 次记录取平均，{who}）")
+        if not changed:
+            return 400, "还没有可用的记录"
+        try:
+            import shutil; shutil.copy(WPFILE, WPFILE.replace(".json", time.strftime(".bak_%H%M%S.json")))
+        except Exception:
+            pass
+        json.dump(d, open(WPFILE, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        c["applied"] = {"t": time.strftime("%H:%M:%S"), "who": who, "changed": changed}; log("—— 标定已应用：" + "；".join(changed) + " ——")
+    else:
+        return 400, "未知操作"
+    calib_save(c); return 200, "ok"
+
+
 lock = threading.Lock()
 job = {"name": None, "label": None, "proc": None, "since": 0, "who": ""}
 logbuf = collections.deque(maxlen=400)
@@ -140,7 +208,7 @@ class H(BaseHTTPRequestHandler):
             trials = []
             if os.path.exists(TRIALS):
                 trials = [json.loads(l) for l in open(TRIALS, encoding="utf-8").read().splitlines()[-30:] if l.strip()]
-            return self.send(200, {"job": j, "log": list(logbuf)[-120:], "history": list(history), "quick": quick(), "trials": trials, "pose": jread(NAVDIR + "/nav_pose.json"), "now": time.time(), "mission": jread(os.path.join(HERE, "mission.json")),
+            return self.send(200, {"job": j, "log": list(logbuf)[-120:], "history": list(history), "quick": quick(), "trials": trials, "pose": jread(NAVDIR + "/nav_pose.json"), "now": time.time(), "mission": jread(os.path.join(HERE, "mission.json")), "calib": calib_load(), "waypoints": (jread(WPFILE) or {}).get("waypoints", {}),
                                    "cmds": {k: {"label": v[2], "moves": v[1]} for k, v in CMDS.items()}})
         self.send(404, {"error": "not found"})
 
@@ -158,6 +226,9 @@ class H(BaseHTTPRequestHandler):
         if self.path == "/api/stop":
             code, msg = halt(who)
             return self.send(code, {"ok": True, "msg": msg})
+        if self.path == "/api/calib":
+            code, msg = calib_op(body, who)
+            return self.send(code, {"ok": code == 200, "msg": msg})
         if self.path == "/api/trial":
             rec = {k: str(body.get(k, ""))[:80] for k in ("pos", "reach", "close", "lift", "smooth", "note")}
             rec.update(t=time.strftime("%m-%d %H:%M:%S"), who=who)
