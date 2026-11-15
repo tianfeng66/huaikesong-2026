@@ -7,6 +7,7 @@ import json, os, pathlib, time
 import numpy as np
 import rclpy
 from sensor_msgs.msg import JointState, Joy
+from nav_filter import PoseEKF, encoder_discontinuity
 
 HERE = pathlib.Path(__file__).resolve().parent
 CFG = json.load(open(HERE / "waypoints.json"))
@@ -24,19 +25,26 @@ def read():
 
 def main():
     rclpy.init(); node = rclpy.create_node("adam_nav_odom")
-    s = {"last": None, "pose": None, "t": 0.0, "known": False, "moved": 0.0}
+    s = {"last": None, "last_rx": None, "pose": None, "t": 0.0, "known": False, "moved": 0.0,
+         "encoder_resets": 0}
     d = read()
     if d: s["pose"] = np.array([d["right_m"], d["forward_m"], d["heading_rad"]]); s["known"] = bool(d.get("known", True))
     else: s["pose"] = np.zeros(3)
+    if abs(float(np.degrees(s["pose"][2]))) > 15.0:
+        s["known"] = False
+    ekf = PoseEKF(s["pose"], d.get("covariance") if d else None)
 
     def cb(m):
         if len(m.position) < 3: return
-        p = np.array(m.position[:3], float); s["t"] = time.time()
+        p = np.array(m.position[:3], float); now_mono = time.monotonic(); s["t"] = time.time()
         if s["last"] is not None:
             dw = p - s["last"]; dw -= WRAP * np.round(dw / WRAP); b = JINV @ dw
-            th = s["pose"][2] + b[2] / 2; c, sn = np.cos(th), np.sin(th)
-            s["pose"] = s["pose"] + np.array([c * b[0] - sn * b[1], sn * b[0] + c * b[1], b[2]]); s["moved"] += float(np.hypot(b[0], b[1]))
-        s["last"] = p
+            dt = now_mono - s["last_rx"]
+            if encoder_discontinuity(b, dt):
+                s["known"] = False; s["encoder_resets"] += 1
+            else:
+                s["pose"] = ekf.predict(b); s["moved"] += float(np.hypot(b[0], b[1]))
+        s["last"] = p; s["last_rx"] = now_mono
     node.create_subscription(JointState, "/chassis/joint_states", cb, 50)
     joy = {"prev": None, "x": 0, "y": 0}
 
@@ -68,7 +76,15 @@ def main():
                 d["last_msg"] = time.strftime("%H:%M:%S") + " 顺序表已经走完，多按的 X 没有记录"; continue
             label = seq[len(marks)]
             if not marks:                               # first mark of the session defines the origin
-                s["pose"] = np.zeros(3); s["known"] = True
+                ekf.reset(np.zeros(3)); s["pose"] = ekf.x.copy(); s["known"] = True
+            else:
+                wp = CFG.get("waypoints", {}).get(label)
+                if wp:
+                    sigma = max(float(wp.get("spread_cm", 5.0)) / 100.0, 0.02)
+                    s["pose"] = ekf.update_waypoint(float(wp["right_cm"]) / 100.0,
+                                                    float(wp["forward_cm"]) / 100.0,
+                                                    position_std_m=sigma)
+                    s["known"] = True
             marks.append({"wp": label, "right_cm": round(float(s["pose"][0]) * 100, 1), "forward_cm": round(float(s["pose"][1]) * 100, 1),
                           "heading_deg": round(float(np.degrees(s["pose"][2])), 1), "t": time.strftime("%H:%M:%S"), "who": "手柄X"})
             d["last_msg"] = time.strftime("%H:%M:%S") + f" 已记录 {label}"
@@ -83,7 +99,8 @@ def main():
             if my_mtime and abs(mt - my_mtime) > 1e-6:
                 d = read()
                 if d and d.get("src") != "odom":
-                    s["pose"] = np.array([d["right_m"], d["forward_m"], d["heading_rad"]]); s["known"] = True
+                    ekf.reset(np.array([d["right_m"], d["forward_m"], d["heading_rad"]]))
+                    s["pose"] = ekf.x.copy(); s["known"] = bool(d.get("known", True))
         except FileNotFoundError:
             pass
         if now - speed_ref[0] >= 1.0: speed = (s["moved"] - speed_ref[1]) / (now - speed_ref[0]); speed_ref = (now, s["moved"])
@@ -91,7 +108,8 @@ def main():
         tmp = STATE.with_suffix(".tmp")
         json.dump({"src": "odom", "right_m": float(s["pose"][0]), "forward_m": float(s["pose"][1]), "heading_rad": float(s["pose"][2]),
                    "known": s["known"], "epoch": now, "enc_age": round(now - s["t"], 2) if s["t"] else None,
-                   "speed_cm_s": round(speed * 100, 1), "at": time.strftime("%H:%M:%S")}, open(tmp, "w"))
+                   "speed_cm_s": round(speed * 100, 1), "at": time.strftime("%H:%M:%S"),
+                   "covariance": ekf.covariance_flat(), "encoder_resets": s["encoder_resets"]}, open(tmp, "w"))
         os.replace(tmp, STATE); my_mtime = STATE.stat().st_mtime; wrote = now
 
 

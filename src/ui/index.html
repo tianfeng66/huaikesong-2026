@@ -42,6 +42,7 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="banner"><b>安全：</b>橙色按钮会让机器人动，点之前必须有人守着急停。页面或网络卡住时，直接拍急停，程序不会因为断网而停。同一时间只能执行一个命令。</div>
 <div class="card"><h2>状态</h2><div class="tiles">
 <div class="tile">模型服务<b id="s_server">—</b></div><div class="tile">客户端（连机器人）<b id="s_client">—</b></div>
+<div class="tile">里程计 / EKF<b id="s_odom">—</b><span class="mut" id="s_odom_detail"></span></div>
 <div class="tile">视频接收程序<b id="s_video">—</b><span class="mut">运行「看沙包」或「模型抓取」时才会有</span></div><div class="tile">当前执行<b id="s_job">空闲</b></div></div></div>
 <div class="card"><h2>上机流程（从上到下）</h2><div class="steps">
 <div class="step"><div class="n">1</div><div class="d"><b>启动客户端</b><span class="mut">连上机器人。机器人需已切到 API 模式。</span></div><button onclick="run('start')">启动</button><button onclick="run('stopclient')">关闭</button></div>
@@ -50,6 +51,14 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="step"><div class="n">4</div><div class="d"><b>手臂到起始姿态（10 秒）</b><span class="mut">离桌子远一点时做。</span></div><button class="move" onclick="move('pose',hand.value)">抬手</button></div>
 <div class="step"><div class="n">5</div><div class="d"><b>看沙包（只看不动）</b><span class="mut">日志里出现 on target 表示沙包在工作区。需要视频推流到 B70。</span></div><select id="wsec"><option value="20">20 秒</option><option value="60">60 秒</option></select><button onclick="run('watch',wsec.value)">开始看</button></div>
 <div class="step"><div class="n">6</div><div class="d"><b>模型抓取（VLA）</b><span class="mut">指令：Pick up the red sandbag. 到时间自动停。</span></div><select id="rsec"><option value="15">15 秒</option><option value="30">30 秒</option><option value="45">45 秒</option></select><button class="move" onclick="move('run',rsec.value+':'+hand.value)">开始抓</button></div>
+</div></div>
+
+<div class="card"><h2>分步控制 <span class="mut">直接操作机械臂、夹爪、定位和底盘；橙色按钮均需急停确认</span></h2>
+<div class="steps">
+<div class="step"><div class="n">定</div><div class="d"><b>里程计与卡曼定位</b><span class="mut">启动后台里程计服务；它只读取轮编码器，不发送运动指令。当前位置和滤波状态显示在地图上。</span></div><button onclick="run('odomstart')">启动定位服务</button><button onclick="run('navwhere')">读取当前位置</button></div>
+<div class="step"><div class="n">臂</div><div class="d"><b>机械臂预设姿态</b><span class="mut">使用 zero/pose 的平滑轨迹到左右手任务起始姿态。</span></div><button class="move" onclick="move('pose','right')">右手起始位</button><button class="move" onclick="move('pose','left')">左手起始位</button></div>
+<div class="step"><div class="n">模</div><div class="d"><b>右手 π0.5 + 左臂半举固定</b><span class="mut">右手模型运行时，左臂用 5 秒移动到半举位并保持，左夹爪不接收模型输出。</span></div><button class="move" onclick="move('run','15:right')">运行 15 秒</button><button class="move" onclick="move('run','30:right')">运行 30 秒</button></div>
+<div class="step"><div class="n">夹</div><div class="d"><b>夹爪</b><span class="mut">可以分别检查是否夹住，或张开夹爪放下物体。</span></div><button onclick="run('holding','right')">检查右夹爪</button><button class="move" onclick="move('release','right')">张开右夹爪</button><button onclick="run('holding','left')">检查左夹爪</button><button class="move" onclick="move('release','left')">张开左夹爪</button></div>
 </div></div>
 
 <div class="card" id="calibcard"><h2>标定任务（不用尺子）<span class="mut" id="calibsum" style="font-weight:400"></span></h2>
@@ -66,8 +75,8 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="step"><div class="n">5</div><div class="d"><b>备注</b><span class="mut">「看沙包」的读数、方向试探那一行、遇到的问题，都可以贴在这里，助手能看到。</span></div></div>
 <div style="padding-left:36px"><textarea id="calibnotes" rows="3" style="width:100%;font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px" onchange="calib('notes',{text:this.value})" placeholder="例如：probe: commanded forward, measured right +0.1 cm forward +1.4 cm"></textarea></div>
 </div></div>
-<div class="card"><h2>任务步骤（第四题：长任务规划）<button onclick="run('missionplan')" style="float:right;min-height:30px;padding:3px 12px">刷新步骤</button></h2>
-<div id="mission" class="mut">点「刷新步骤」查看完整流程。目前只能预览，不能从这里一键执行。</div></div>
+<div class="card"><h2>任务步骤（导航业务流程）<button onclick="run('missionplan')" style="float:right;min-height:30px;padding:3px 12px">刷新步骤</button></h2>
+<div id="mission" class="mut">点「刷新步骤」查看完整流程。每一步都可以单独执行，便于现场联调；执行前仍会要求急停确认。</div></div>
 <div class="card"><h2>底盘定点行驶 <span class="mut">原点 = 黄区停车记号；全程面朝墙，只平移</span></h2>
 <div class="row"><select id="nwp"><option value="P5">P5 黄区</option><option value="P0">P0 绿区远位（起点）</option><option value="P1">P1 抬手极限位</option><option value="P2">P2 绿区工作位</option><option value="P4">P4 红区远位</option><option value="P3">P3 红区工作位</option></select>
 <button onclick="run('navwhere')">现在在哪</button><button onclick="run('navplan',nwp.value)">预览路线（不动）</button><button class="move" onclick="move('navgo',nwp.value)">开过去</button>
@@ -92,6 +101,7 @@ async function enter(){KEY=$('key').value.trim();WHO=$('who').value;try{await ap
 function show(){$('gate').hidden=true;$('app').hidden=false;loadMap();tick();setInterval(tick,1000)}
 async function tick(){try{const {j}=await api('/api/state');const q=j.quick;
  set('s_server',q.server,'运行中','没有运行');$('modelname').textContent=j.model||'?';set('s_client',q.client,'已连接','未启动');set('s_video',q.video,'在接收','未运行',true);
+ const p=j.pose,odom=!!(p&&p.src==='odom'&&j.now-p.epoch<2);set('s_odom',odom&&p.known!==false,'已定位',odom?'需要重新校准':'未运行');$('s_odom_detail').textContent=odom&&p.covariance?`位置 σ≈${(Math.sqrt(Math.max(p.covariance[0],p.covariance[4]))*100).toFixed(1)} cm · 编码器重连 ${p.encoder_resets||0} 次`:'';
  const busy=!!j.job.name;$('s_job').textContent=busy?`${j.job.label}（${j.job.who}，${j.job.sec} 秒）`:'空闲';$('s_job').className=busy?'warn':'ok';$('busy').textContent=busy?'执行中…':'';
  document.querySelectorAll('.steps button,.row button.move').forEach(b=>b.disabled=busy);
  const L=$('log'),atEnd=L.scrollTop+L.clientHeight>=L.scrollHeight-30;L.textContent=j.log.join('\n');if(atEnd)L.scrollTop=L.scrollHeight;
@@ -123,11 +133,12 @@ function drawMap(pose,now){window._pose=pose;window._now=now;if(!MAP||!MAP.map)r
   if(TRAIL.length>1)h+=`<polyline points="${TRAIL.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="#ea580c" stroke-width="4" stroke-dasharray="10 7" opacity=".7"/>`;
   const col=fresh?(pose.known===false?'#9ca3af':'#ea580c'):'#9ca3af',sh=(m.robot_shape||[]).map(p=>SX(p[0])+','+SY(p[1])).join(' '),R=(m.arm_reach_m||.6)*PPM;
   h+=`<g transform="translate(${x},${y}) rotate(${-pose.heading_rad*57.3})"><path d="M ${-R*.9} ${-R*.45} A ${R} ${R} 0 0 1 ${R*.9} ${-R*.45}" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="6 6" opacity=".6"/><polygon points="${sh}" fill="${col}" fill-opacity=".8" stroke="#111" stroke-width="3" stroke-linejoin="round"/><path d="M0 ${-0.22*PPM-26} L13 ${-0.22*PPM-2} L-13 ${-0.22*PPM-2}Z" fill="#111"/><circle r="6" fill="#111"/></g>`;
-  $('mapinfo').textContent=(pose.known===false?'位置未校准（停到黄区记号后点「校准」） · ':'')+`右 ${(pose.right_m*100).toFixed(0)} cm，前 ${(pose.forward_m*100).toFixed(0)} cm，车头偏 ${(pose.heading_rad*57.3).toFixed(1)}°`+(near?` · 离 ${near.k} ${near.d.toFixed(0)} cm`:'')+(fresh?(pose.speed_cm_s>0.5?` · 移动中 ${pose.speed_cm_s} cm/s`:''):' · 计步程序没在运行（启动客户端后才有）');
+  const sigma=pose.covariance?Math.sqrt(Math.max(pose.covariance[0],pose.covariance[4]))*100:null;
+  $('mapinfo').textContent=(pose.known===false?'位置未校准（停到黄区记号后点「校准」） · ':'')+`右 ${(pose.right_m*100).toFixed(0)} cm，前 ${(pose.forward_m*100).toFixed(0)} cm，车头偏 ${(pose.heading_rad*57.3).toFixed(1)}°`+(sigma!==null?` · EKF σ≈${sigma.toFixed(1)} cm`:``)+(near?` · 离 ${near.k} ${near.d.toFixed(0)} cm`:'')+(fresh?(pose.speed_cm_s>0.5?` · 移动中 ${pose.speed_cm_s} cm/s`:''):' · 计步程序没在运行（启动客户端后才有）');
  }else $('mapinfo').textContent='还没有位置数据';
  $('map').innerHTML=h}
 function mapFull(){const c=$('mapcard');if(document.fullscreenElement)document.exitFullscreen();else if(c.requestFullscreen)c.requestFullscreen()}
-function drawMission(m){if(!m||!m.steps)return;$('mission').innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px">'+m.steps.map(s=>{const cur=m.current==s.n,done=m.current>s.n||(m.status=='完成');const bg=cur?(m.status=='失败'?'#fee2e2':'#ffedd5'):(done?'#dcfce7':'#fff');return `<span style="border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:${bg};color:#111;font-size:14px">${s.n}. ${s.title}${s.moves?' <b style="color:#9a3412">动</b>':''}</span>`}).join('')+'</div><p class="mut" style="margin:8px 0 0">状态：'+m.status+(m.note?'，'+esc(m.note):'')+'（'+m.at+'）。带「动」字的步骤会让机器人运动。</p>'}
+function drawMission(m){if(!m||!m.steps)return;$('mission').innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px">'+m.steps.map(s=>{const cur=m.current==s.n,done=m.current>s.n||(m.status=='完成');const bg=cur?(m.status=='失败'?'#fee2e2':'#ffedd5'):(done?'#dcfce7':'#fff');return `<div style="border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:${bg};color:#111;font-size:14px;display:flex;gap:8px;align-items:center"><span style="flex:1">${s.n}. ${s.title}${s.moves?' <b style="color:#9a3412">动</b>':''}</span><button class="${s.moves?'move':''}" style="min-height:30px;padding:3px 9px" onclick="missionStep(${s.n},'${esc(s.title)}')">执行</button></div>`}).join('')+'</div><p class="mut" style="margin:8px 0 0">状态：'+m.status+(m.note?'，'+esc(m.note):'')+'（'+m.at+'）。单步执行也会经过同一套命令和超时保护。</p>'}
 
 const EYE=[['go_p4','P5→P4'],['go_p3','P4→P3'],['back_p5','回到 P5'],['go_p1','到 P1'],['go_p2','到 P2']],EYEOPT=['未测','压在记号上','差一个拳头（约 10 cm）','差一个脚掌（约 25 cm）','差更多'];
 
@@ -157,7 +168,8 @@ function drawCalib(c,wps){if(!c)return;const V=c.vr;voiceCalib(V);$('vrstat').in
  for(const [id] of EYE){const el=$('eye_'+id);if(el&&document.activeElement!==el)el.value=e[id]||'未测'}
  const n=$('calibnotes');if(document.activeElement!==n)n.value=c.notes||''}
 async function run(cmd,arg,guarded){const {status,j}=await api('/api/run',{cmd,arg,guarded:!!guarded});if(status!=200)toast(j.msg||'失败');tick()}
-function move(cmd,arg){const hn={right:'右手',left:'左手',v1:'v1 旧模型'};const names={replay:'回放昨晚动作',pose:'手臂到起始姿态（'+(hn[arg]||'')+'）',run:'模型抓取 '+String(arg||'').split(':')[0]+' 秒（'+(hn[String(arg||'').split(':')[1]]||'')+'）',navgo:'底盘开到 '+(arg||''),cruise:'底盘巡航 '+(arg||1)+' 轮：车会自己在各点位之间行驶，全程约 2–3 分钟一轮',fullrun:'全流程 '+String(arg||'').split(':')[0]+' 轮（'+(hn[String(arg||'').split(':')[1]]||'')+'）：底盘和手臂都会动'};$('dt').textContent='机器人将会运动';$('dm').textContent='即将执行：'+names[cmd];$('dg').checked=false;$('dok').onclick=()=>{if(!$('dg').checked){toast('请先勾选确认');return}$('dlg').close();run(cmd,arg,true)};$('dlg').showModal()}
+function move(cmd,arg,label){const hn={right:'右手',left:'左手',v1:'v1 旧模型'};const names={replay:'回放昨晚动作',pose:'手臂到起始姿态（'+(hn[arg]||'')+'）',run:'模型抓取 '+String(arg||'').split(':')[0]+' 秒（'+(hn[String(arg||'').split(':')[1]]||'')+'）',release:'张开'+(hn[arg]||'')+'夹爪',missionstep:label||'执行任务单步',navgo:'底盘开到 '+(arg||''),cruise:'底盘巡航 '+(arg||1)+' 轮：车会自己在各点位之间行驶，全程约 2–3 分钟一轮',fullrun:'全流程 '+String(arg||'').split(':')[0]+' 轮（'+(hn[String(arg||'').split(':')[1]]||'')+'）：底盘和手臂都会动'};$('dt').textContent='机器人将会运动';$('dm').textContent='即将执行：'+(names[cmd]||cmd);$('dg').checked=false;$('dok').onclick=()=>{if(!$('dg').checked){toast('请先勾选确认');return}$('dlg').close();run(cmd,arg,true)};$('dlg').showModal()}
+function missionStep(n,title){const h=hand.value==='left'?'left':'right';move('missionstep',String(n)+':'+h,'第 '+n+' 步：'+title)}
 async function stopAll(){await api('/api/stop',{});tick()}
 async function trial(){await api('/api/trial',{pos:t_pos.value,reach:t_reach.value,close:t_close.value,lift:t_lift.value,smooth:t_smooth.value,note:t_note.value});t_note.value='';tick()}
 function toast(m){$('busy').textContent=m;setTimeout(()=>{$('busy').textContent=''},4000)}

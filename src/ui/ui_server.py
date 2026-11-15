@@ -6,7 +6,10 @@ import json, os, subprocess, sys, threading, time, signal, collections
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-KEY = open(os.path.join(HERE, "ui.key")).read().strip()
+KEY_FILE = os.path.join(HERE, "ui.key")
+KEY = os.environ.get("ADAM_UI_KEY", "").strip()
+if not KEY and os.path.exists(KEY_FILE):
+    KEY = open(KEY_FILE).read().strip()
 ADAM = "/root/adam-data/deploy/adam.sh"
 TRIALS = os.path.join(HERE, "trials.jsonl")
 NAVDIR = "/root/adam-data/deploy/outputs"
@@ -26,6 +29,7 @@ CMDS = {  # name -> (argv builder, moves robot?, label)
     "replay": (lambda a: [ADAM, "replay"], True, "回放昨晚动作"),
     "pose": (lambda a: [ADAM, "pose"] + ([a] if a in ("right", "left") else []), True, "手臂到起始姿态"),
     "navwhere": (lambda a: [ADAM, "nav", "where"], False, "底盘：现在在哪"),
+    "odomstart": (lambda a: [ADAM, "nav", "odom"], False, "定位：启动里程计服务"),
     "navreset": (lambda a: [ADAM, "nav", "reset", wp(a)], False, "底盘：设定当前位置"),
     "navplan": (lambda a: [ADAM, "nav", "plan", wp(a)], False, "底盘：预览路线"),
     "navgo": (lambda a: [ADAM, "nav", "go", wp(a)], True, "底盘：开到点位"),
@@ -33,6 +37,9 @@ CMDS = {  # name -> (argv builder, moves robot?, label)
     "fullrun": (lambda a: (lambda loops, hand: ["/usr/bin/env", "MISSION_HAND=" + (hand if hand in ("right", "left") else "right"), "/usr/bin/python3", "/root/adam-data/ui/mission.py", "--act", "--loops", str(min(max(int(loops or 1), 1), 5))])(*(str(a or "1").split(":") + ["right"])[:2]), True, "总流程：全流程（含夹取）"),
     "missionplan": (lambda a: ["/usr/bin/python3", "/root/adam-data/ui/mission.py"], False, "任务：预览步骤"),
     "run": (lambda a: (lambda sec, hand: [ADAM, "run", str(min(max(int(sec or 15), 5), 60))] + ([hand] if hand in ("right", "left") else []))(*(str(a or "15").split(":") + [""])[:2]), True, "模型抓取"),
+    "release": (lambda a: [ADAM, "release", hand(a)], True, "夹爪：张开"),
+    "holding": (lambda a: [ADAM, "holding", hand(a)], False, "夹爪：检查是否夹住"),
+    "missionstep": (lambda a: mission_step(a), True, "任务：执行单步"),
 }
 
 
@@ -41,6 +48,30 @@ def wp(a):
     if a not in ("P0", "P1", "P2", "P3", "P4", "P5"):
         raise ValueError("bad waypoint")
     return a
+
+
+def hand(a):
+    value = str(a or "")
+    if value not in ("right", "left"):
+        raise ValueError("bad hand")
+    return value
+
+
+def mission_step(a):
+    parts = str(a or "").split(":", 1)
+    number = int(parts[0])
+    selected_hand = hand(parts[1] if len(parts) > 1 else "right")
+    if number < 1 or number > 18:
+        raise ValueError("bad mission step")
+    return [
+        "/usr/bin/env",
+        "MISSION_HAND=" + selected_hand,
+        "/usr/bin/python3",
+        "/root/adam-data/ui/mission.py",
+        "--act",
+        "--only",
+        str(number),
+    ]
 
 
 CALIB = os.path.join(HERE, "calib.json")
@@ -260,6 +291,8 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    if not KEY:
+        raise SystemExit("control panel key missing: set ADAM_UI_KEY or create ui.key")
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 18790
     log("控制面板启动")
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()

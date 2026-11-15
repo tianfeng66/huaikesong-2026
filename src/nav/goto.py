@@ -40,8 +40,8 @@ def plan(cur, tgt):
 
 def load_pose():
     if STATE.exists():
-        d = json.load(open(STATE)); return np.array([d["right_m"], d["forward_m"], d["heading_rad"]]), d.get("at", "")
-    return None, ""
+        d = json.load(open(STATE)); return np.array([d["right_m"], d["forward_m"], d["heading_rad"]]), d.get("at", ""), bool(d.get("known", False))
+    return None, "", False
 
 
 def daemon_pose():
@@ -66,7 +66,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--to"); ap.add_argument("--reset"); ap.add_argument("--near"); ap.add_argument("--tol-cm", type=float, default=25.0); ap.add_argument("--where", action="store_true"); ap.add_argument("--act", action="store_true")
     a = ap.parse_args()
-    pose, at = load_pose()
+    pose, at, pose_known = load_pose()
     if a.near:
         if a.near not in WP: print("no such waypoint"); return 2
         dp = daemon_pose()
@@ -76,13 +76,15 @@ def main():
         ok = d <= a.tol_cm and hd <= 8
         print(f"{'NEAR' if ok else 'FAR FROM'} {a.near}: {d:.0f} cm away, heading off by {hd:.1f} deg (limit {a.tol_cm:.0f} cm / 8 deg)"); return 0 if ok else 1
     if a.where:
-        print("unknown: run --reset <waypoint> with the robot parked on it" if pose is None else
+        print("unknown: run --reset <waypoint> with the robot parked on it" if pose is None or not pose_known else
               f"right {pose[0]*100:.0f} cm, forward {pose[1]*100:.0f} cm, heading {np.degrees(pose[2]):.1f} deg (saved {at})"); return 0
     if a.reset:
         if a.reset not in WP: print("no such waypoint; have:", ", ".join(WP)); return 2
         save_pose(np.array([*WP[a.reset], 0.0]), f"reset to {a.reset}", force=True); print(f"pose set to {a.reset} {CFG['waypoints'][a.reset]['name']}"); return 0
     if a.to not in WP: print("no such waypoint; have:", ", ".join(f"{k}({v['name']})" for k, v in CFG["waypoints"].items())); return 2
-    if pose is None: print("pose unknown: park the robot on a waypoint mark and run --reset <waypoint> first"); return 2
+    if pose is None or not pose_known: print("pose unknown: park the robot on a waypoint mark and run --reset <waypoint> first"); return 2
+    if abs(float(np.degrees(pose[2]))) > 15:
+        print("heading estimate is implausible for the fixed-heading map; recalibrate on a waypoint before driving"); return 2
     legs = plan(pose[:2], WP[a.to])
     print(f"from right {pose[0]*100:.0f} forward {pose[1]*100:.0f} cm  ->  {a.to} {CFG['waypoints'][a.to]['name']} (right {WP[a.to][0]*100:.0f}, forward {WP[a.to][1]*100:.0f})")
     for i, q in enumerate(legs, 1): print(f"  leg {i}: to right {q[0]*100:.0f}, forward {q[1]*100:.0f} cm")
