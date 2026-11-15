@@ -122,9 +122,11 @@ def main():
         # probe: a short forward nudge must show up as forward motion in the odometry, else the axis mapping is wrong
         p0 = pose.copy(); t0 = time.monotonic()
         while time.monotonic() - t0 < 0.6: send(0, 0.03); spin(1 / RATE); step_odometry()
-        stop(); spin(0.4); step_odometry(); d = pose - p0
-        print(f"probe: commanded forward, measured right {d[0]*100:+.1f} cm forward {d[1]*100:+.1f} cm")
+        stop(); spin(0.4); step_odometry(); dw = pose - p0
+        c0, s0 = np.cos(p0[2]), np.sin(p0[2]); d = np.array([c0 * dw[0] + s0 * dw[1], -s0 * dw[0] + c0 * dw[1]])   # world -> the robot's own frame
+        print(f"probe: commanded forward, robot moved (in its own frame) right {d[0]*100:+.1f} cm forward {d[1]*100:+.1f} cm")
         if d[1] < 0.004 or abs(d[0]) > abs(d[1]): print("PROBE FAILED: axis order or sign differs from the calibration. Stopping."); return 4
+        if abs(np.degrees(pose[2])) > 15: print(f"HEADING {np.degrees(pose[2]):.0f} deg: the program believes the robot is not facing the wall. Park on a mark facing the wall and calibrate first. Stopping."); return 7
         for i, q in enumerate(legs, 1):
             t0 = time.monotonic(); held = None; limit = np.linalg.norm(q - pose[:2]) / VMIN + 10
             while True:
