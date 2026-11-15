@@ -32,7 +32,7 @@ case "${1:-}" in
             reset) bash $C exec python /outputs/nav/goto.py --reset "${3:?waypoint}" ;;
             plan)  bash $C exec python /outputs/nav/goto.py --to "${3:?waypoint}" ;;
             go)    bash $C exec python /outputs/nav/goto.py --to "${3:?waypoint}" --act ;;
-            *) echo "adam nav where | reset <P> | plan <P> | go <P>   (P0 P2 P3 P4 P5)" ;;
+            *) echo "adam nav where | reset <P> | plan <P> | go <P>   (P0 P1 P2 P3 P4 P5)" ;;
           esac ;;
   watch)  bash $C exec python /outputs/ws/enter_workspace.py --mode watch --seconds "${2:-30}" ;;
   replay) bash $C exec python /outputs/ws/ep_tool.py replay /outputs/ds/ep154.npz --speed 0.5 --ramp-s 10 ${ADAM_YES:+--yes} ;;

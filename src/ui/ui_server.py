@@ -36,7 +36,7 @@ CMDS = {  # name -> (argv builder, moves robot?, label)
 
 def wp(a):
     a = str(a or "")
-    if a not in ("P0", "P2", "P3", "P4", "P5"):
+    if a not in ("P0", "P1", "P2", "P3", "P4", "P5"):
         raise ValueError("bad waypoint")
     return a
 

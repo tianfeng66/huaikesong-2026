@@ -1,5 +1,5 @@
 {
- "_note": "Origin = P5 (yellow zone parking mark). right: + along the wall towards the red zone; forward: + towards the wall/tables. Robot always faces the wall. Mean of 3 teleop runs on 2026-11-15 (rec 084734, 085242, 085532); spread = max deviation of one run from the mean. P1 was recorded inconsistently across runs and is left out.",
+ "_note": "Origin = P5 (yellow zone parking mark). right: + along the wall towards the red zone; forward: + towards the wall/tables. Robot always faces the wall. Mean of 3 teleop runs on 2026-11-15 (rec 084734, 085242, 085532); spread = max deviation of one run from the mean. P1 = arm-raise limit point. P2 forward was corrected to P3's level on the captain's instruction (11-15).",
  "J_wheel_from_cmd": [
   [
    -4.971,
@@ -25,7 +25,7 @@
  "encoder_wrap_rad": 25.1327,
  "waypoints": {
   "P0": {
-   "name": "绿区远位",
+   "name": "绿区远位（起点）",
    "right_cm": -137,
    "forward_cm": -43,
    "spread_cm": 8,
@@ -44,10 +44,31 @@
     ]
    ]
   },
+  "P1": {
+   "name": "抬手极限位",
+   "right_cm": -143,
+   "forward_cm": -6,
+   "spread_cm": 8,
+   "runs": [
+    [
+     -151,
+     -7
+    ],
+    [
+     -139,
+     -7
+    ],
+    [
+     -140,
+     -5
+    ]
+   ],
+   "note": "离桌最近、仍可安全抬起手臂的位置；再往前抬手会打到桌子"
+  },
   "P2": {
    "name": "绿区工作位",
    "right_cm": -146,
-   "forward_cm": 26,
+   "forward_cm": 70,
    "spread_cm": 9,
    "runs": [
     [
@@ -62,7 +83,8 @@
      -142,
      34
     ]
-   ]
+   ],
+   "note": "队长 11-15 更正：P2 应与 P3 前后平齐。早上三次实录的前后值是 +18/+27/+34（平均 +26），录短了，这里按 P3 的前后值取。真机到位后需复核。"
   },
   "P3": {
    "name": "红区工作位",

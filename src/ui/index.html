@@ -48,7 +48,7 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="card"><h2>任务步骤（第四题：长任务规划）<button onclick="run('missionplan')" style="float:right;min-height:30px;padding:3px 12px">刷新步骤</button></h2>
 <div id="mission" class="mut">点「刷新步骤」查看完整流程。目前只能预览，不能从这里一键执行。</div></div>
 <div class="card"><h2>底盘定点行驶 <span class="mut">原点 = 黄区停车记号；全程面朝墙，只平移</span></h2>
-<div class="row"><select id="nwp"><option value="P5">P5 黄区</option><option value="P0">P0 绿区远位</option><option value="P2">P2 绿区工作位</option><option value="P4">P4 红区远位</option><option value="P3">P3 红区工作位</option></select>
+<div class="row"><select id="nwp"><option value="P5">P5 黄区</option><option value="P0">P0 绿区远位（起点）</option><option value="P1">P1 抬手极限位</option><option value="P2">P2 绿区工作位</option><option value="P4">P4 红区远位</option><option value="P3">P3 红区工作位</option></select>
 <button onclick="run('navwhere')">现在在哪</button><button onclick="run('navplan',nwp.value)">预览路线（不动）</button><button class="move" onclick="move('navgo',nwp.value)">开过去</button>
 <button onclick="if(confirm('确认机器人现在就停在所选点位的地面记号上？'))run('navreset',nwp.value)">机器人现在就在这个点（校准）</button></div>
 <p class="mut">第一次用：把机器人停在黄区记号上 → 选 P5 → 点「校准」。之后用手柄挪过机器人，也要重新校准。行驶路线固定为：先退到安全线 → 横移 → 再前进。</p></div>
