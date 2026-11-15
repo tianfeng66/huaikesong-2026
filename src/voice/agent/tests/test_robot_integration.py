@@ -300,13 +300,13 @@ def test_wake_gate_echo_guard_and_remote_cmd():
     assert not echo.is_echo("已启动取沙包全流程", now=15.0)
 
     cmd = build_remote_command(
-        persona="stable",
         robot_api="on",
         guarded=True,
         dry_run=True,
         wake_words="你好小B",
     )
     assert "agent_config.json" in cmd
+    assert "B70_VOICE_DENOISE=0" in cmd
     assert "B70_ROBOT_API=1" in cmd
     assert "B70_ROBOT_DRY_RUN=1" in cmd
     assert "B70_WAKE_WORDS=" in cmd

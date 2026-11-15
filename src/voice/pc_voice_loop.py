@@ -28,7 +28,6 @@ INPUT_RATE = 16000
 
 def build_remote_command(
     *,
-    persona: str = "stable",
     robot_api: str = "auto",
     guarded: bool = True,
     dry_run: bool = False,
@@ -39,16 +38,13 @@ def build_remote_command(
     stop_require_wake: bool = True,
     ui_url: str = "http://127.0.0.1:18790",
 ) -> str:
-    if persona == "zhenhuan":
-        cfg = f"{RELEASE}/agent/agent_config_zhenhuan.json"
-        llm_url = "http://127.0.0.1:18150/v1/chat/completions"
-    else:
-        cfg = f"{RELEASE}/agent/agent_config.json"
-        llm_url = "http://127.0.0.1:18139/v1/chat/completions"
+    cfg = f"{RELEASE}/agent/agent_config.json"
+    llm_url = "http://127.0.0.1:18139/v1/chat/completions"
 
     env_parts = [
         f"B70_AGENT_CONFIG={shlex.quote(cfg)}",
         f"B70_VOICE_LLM_URL={shlex.quote(llm_url)}",
+        "B70_VOICE_DENOISE=0",
         "B70_SESSION_ID=pc-loop",
         f"B70_UI_URL={shlex.quote(ui_url)}",
         f"B70_ROBOT_GUARDED={'1' if guarded else '0'}",
@@ -511,7 +507,6 @@ def main() -> None:
     parser.add_argument("--output-rate", type=int, default=0, help="0 = auto-detect from output device")
     parser.add_argument("--save-audio", action="store_true")
     parser.add_argument("--log", action="store_true")
-    parser.add_argument("--persona", choices=("stable", "zhenhuan"), default="stable")
     parser.add_argument("--robot-api", choices=("auto", "on", "off"), default="auto")
     parser.add_argument("--dry-run", action="store_true", help="validate intent and panel connection without actuating")
     parser.add_argument("--no-guarded", action="store_true", help="send guarded=false (panel will refuse motion)")
@@ -544,7 +539,6 @@ def main() -> None:
         raise SystemExit("set B70_PASSWORD in the environment")
 
     remote_command = build_remote_command(
-        persona=args.persona,
         robot_api=args.robot_api,
         guarded=not args.no_guarded,
         dry_run=args.dry_run,

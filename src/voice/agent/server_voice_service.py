@@ -218,7 +218,7 @@ def main() -> None:
         ROBOT_AUDIO_SILENCE_SECONDS=os.environ.get(
             "B70_VOICE_SILENCE_SECONDS", "0.45"
         ),
-        ROBOT_AUDIO_DENOISE=os.environ.get("B70_VOICE_DENOISE", "both"),
+        ROBOT_AUDIO_DENOISE=os.environ.get("B70_VOICE_DENOISE", "0"),
     )
 
     wake_gate = WakeGate(

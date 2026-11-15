@@ -20,7 +20,6 @@ VOICE_FILES = [
     "server_voice_service.sh",
     "agent/__init__.py",
     "agent/agent_config.json",
-    "agent/agent_config_zhenhuan.json",
     "agent/chat.py",
     "agent/config.py",
     "agent/core.py",
