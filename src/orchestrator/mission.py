@@ -7,6 +7,7 @@ Runs on the B70 host. Each skill is one `adam ...` command; nothing here talks t
   mission.py --act --pause    run, but wait for Enter before every step that moves the robot
   mission.py --act --from 6   resume from step 6
   mission.py --only 8         run a single step
+  mission.py --act --pause --no-grasp   chassis cruise only (no sandbag check, no grasp, no delivery)
 
 State for the control panel is written to MISSION_STATE (default /root/adam-data/ui/mission.json).
 A step fails when its command exits non-zero or its expected text is missing: the mission stops there
@@ -114,8 +115,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--act", action="store_true"); ap.add_argument("--pause", action="store_true")
     ap.add_argument("--from", dest="start", type=int, default=1); ap.add_argument("--only", type=int)
+    ap.add_argument("--no-grasp", action="store_true", help="cruise only: skip looking for the sandbag, grasping, the holding check and delivery")
     a = ap.parse_args()
     idx = [a.only - 1] if a.only else list(range(a.start - 1, len(STEPS)))
+    if a.no_grasp:
+        idx = [i for i in idx if not any(k in STEPS[i][0] for k in ("识别", "抓取", "确认：手里", "交付"))]
     if not a.act:
         print("任务步骤（预览，不执行）："); [run_step(i, False) for i in range(len(STEPS))]
         save(None, "预览"); print("\n加 --act 才会执行；加 --pause 每个会动的步骤前等回车。"); return 0
