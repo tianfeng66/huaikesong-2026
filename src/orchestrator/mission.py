@@ -40,6 +40,7 @@ STEPS = [   # one full cycle. Soft steps (5th field) only warn when they fail.
     ("放下：张开夹爪（未实测）", [ADAM, "release", HAND], True, "RELEASED", 15),
     ("底盘：P2 → P1 后退", [ADAM, "nav", "go", "P1"], True, "ARRIVED", 60),
     ("底盘：P1 → P0 回起点", [ADAM, "nav", "go", "P0"], True, "ARRIVED", 60),
+    ("手臂：回到起点后完全放下", [ADAM, "pose", "down"], True, None, 40, "soft"),   # arms rest low, so nothing drops if power is cut; soft: skipped until a down pose is saved
     ("播报：本轮完成", ["say", "本轮任务完成"], False, None, 10),
 ]
 
