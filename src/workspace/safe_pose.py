@@ -18,7 +18,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("npz"); ap.add_argument("--ramp-s", type=float, default=10.0)
     ap.add_argument("--yes", action="store_true"); ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
-    d = np.load(a.npz); act = d["action"].astype(float)
+    d = np.load(a.npz); act = d["state"].astype(float)  # measured pose; the recorded command of an idle arm is junk
     tl, tr = act[0, 0:7], act[0, 8:15]
     print("target left ", np.round(tl, 2).tolist()); print("target right", np.round(tr, 2).tolist())
     if a.dry_run: return 0
