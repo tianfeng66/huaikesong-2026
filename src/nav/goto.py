@@ -129,7 +129,10 @@ def main():
             pose = pose + np.array([c * b[0] - s * b[1], s * b[0] + c * b[1], b[2]])
         last = enc["p"].copy(); return True
     try:
-        spin(1.0)
+        t_wait = time.monotonic()
+        while enc["p"] is None and time.monotonic() - t_wait < 4.0:
+            spin(0.2)
+        spin(0.3)
         if not step_odometry(): print("no wheel encoder data (/chassis/joint_states): is the client connected?"); return 3
         # probe: a short forward nudge must show up as forward motion in the odometry, else the axis mapping is wrong
         p0 = pose.copy(); t0 = time.monotonic()

@@ -1,0 +1,143 @@
+{
+  "date": "2026-11-16",
+  "repository": "Dalaoyuan2020/huaikesong-2026",
+  "evidence_commit": "c2b02f19f003b71217bbfc5d0804920e7f229560",
+  "poster_size_mm": [
+    790,
+    2020
+  ],
+  "qr": "reserved",
+  "status": "academic sharing previews, not print masters",
+  "pdf_checks": [
+    {
+      "path": "output/pdf/poster_A_79x202cm_preview.pdf",
+      "width_mm": 790.0,
+      "height_mm": 2019.9999,
+      "source_pixels": [
+        784,
+        2005
+      ],
+      "effective_dpi": 25.21,
+      "pages": 1
+    },
+    {
+      "path": "output/pdf/poster_B_79x202cm_preview.pdf",
+      "width_mm": 790.0,
+      "height_mm": 2019.9999,
+      "source_pixels": [
+        784,
+        2005
+      ],
+      "effective_dpi": 25.21,
+      "pages": 1
+    },
+    {
+      "path": "output/pdf/poster_C_79x202cm_preview.pdf",
+      "width_mm": 790.0,
+      "height_mm": 2019.9999,
+      "source_pixels": [
+        785,
+        2004
+      ],
+      "effective_dpi": 25.24,
+      "pages": 1
+    }
+  ],
+  "files": [
+    {
+      "path": "assets/ta2_front_original.jpg",
+      "bytes": 194088,
+      "sha256": "8da2d2cbb4b5ddad9b14ec91c31a43e44243c399518ddadadcfaa3f73d4a8838",
+      "pixels": [
+        1279,
+        1706
+      ]
+    },
+    {
+      "path": "assets/ta2_fullbody_original.jpg",
+      "bytes": 231678,
+      "sha256": "9c0e2d7d9829b6aae424d56cd440f508deb6fc57442b08c63957cf661a1bef6c",
+      "pixels": [
+        1080,
+        1920
+      ]
+    },
+    {
+      "path": "content/evidence_notes.md",
+      "bytes": 8791,
+      "sha256": "ab0071ceb7d426370584dcd7c6409c9d596c8d52ab957608264ae0f051228127"
+    },
+    {
+      "path": "content/poster_content.md",
+      "bytes": 3890,
+      "sha256": "fe7e9a225d5a1b1a4eda3d83ab6f338e5ef5d02d110a6bced7d15c8ccfe39b75"
+    },
+    {
+      "path": "content/technical_route.md",
+      "bytes": 2324,
+      "sha256": "3936b72e565a9a27131e5794b5b90e654c6698d11f1fe09f3e9ebceec607e667"
+    },
+    {
+      "path": "generation_prompts.json",
+      "bytes": 31530,
+      "sha256": "1714b117c5e5efaf543de5f0e3e03b83bfaa3bbf40206661c18f743abed3c51b"
+    },
+    {
+      "path": "images/poster_A_lightblue.png",
+      "bytes": 1905590,
+      "sha256": "62d0fedb8967b7350e229765651760eafdaca6180d91a3dbd16b9cffa80c6c93",
+      "pixels": [
+        784,
+        2005
+      ]
+    },
+    {
+      "path": "images/poster_B_navy.png",
+      "bytes": 1951704,
+      "sha256": "c1e92ab73da856e34e253af48e010a7c1c20e8acc2e3298fd39c693263f37bff",
+      "pixels": [
+        784,
+        2005
+      ]
+    },
+    {
+      "path": "images/poster_C_academic.png",
+      "bytes": 1945353,
+      "sha256": "d40cd2babf908c8e17a76e004f6f9b67feb3e185c1267be029314546eb28e82d",
+      "pixels": [
+        785,
+        2004
+      ]
+    },
+    {
+      "path": "layout_spec.md",
+      "bytes": 2593,
+      "sha256": "750fb3aef2b36d30b6d7d0a66ecb4d168339c1e4a3324251f6649b01740c50af"
+    },
+    {
+      "path": "output/pdf/poster_A_79x202cm_preview.pdf",
+      "bytes": 2976095,
+      "sha256": "4271c4ce27178dddd28c6ad01c04ca2ecec92128cbce26d29132c98454e664d4"
+    },
+    {
+      "path": "output/pdf/poster_B_79x202cm_preview.pdf",
+      "bytes": 3223507,
+      "sha256": "05a950329c92cfffd801a2a4f795df448f7ecc373f9a99b810d13cc2b3692a68"
+    },
+    {
+      "path": "output/pdf/poster_C_79x202cm_preview.pdf",
+      "bytes": 2497322,
+      "sha256": "14f1abf5ba24740a3e8d9463b28bbb52ac6a5a7cc9f70c2149dd3002292cc9ab"
+    },
+    {
+      "path": "README.md",
+      "bytes": 5261,
+      "sha256": "4548472a6aef4a3825112cdd4f19f69e1813b73e9b18322291c6611fc5f104d9"
+    },
+    {
+      "path": "tools/build_package.py",
+      "bytes": 3378,
+      "sha256": "d17ba1cb4bf48e6269d400fe247e111036bfe6a18e9feb1aafea6f529ec3da07"
+    }
+  ]
+}
