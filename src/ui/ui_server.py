@@ -33,6 +33,7 @@ CMDS = {  # name -> (argv builder, moves robot?, label)
     "navwhere": (lambda a: [ADAM, "nav", "where"], False, "底盘：现在在哪"),
     "navreset": (lambda a: [ADAM, "nav", "reset", wp(a)], False, "底盘：设定当前位置"),
     "navplan": (lambda a: [ADAM, "nav", "plan", wp(a)], False, "底盘：预览路线"),
+    "navspeed": (lambda a: [ADAM, "nav", "speed", {"1": "1", "1.5": "1.5", "2": "2"}[str(a)]], False, "底盘：速度倍数"),
     "navjog": (lambda a: [ADAM, "nav", "jog", jog(a)], True, "底盘：点动"),
     "navgo": (lambda a: [ADAM, "nav", "go", wp(a)], True, "底盘：开到点位"),
     "cruise": (lambda a: ["/usr/bin/python3", "/root/adam-data/ui/mission.py", "--act", "--no-grasp", "--loops", str(min(max(int(a or 1), 1), 5))], True, "总流程：底盘巡航（不含夹取）"),

@@ -23,6 +23,11 @@ STATE = pathlib.Path(os.environ.get("NAV_STATE", "/outputs/nav_pose.json"))
 SAFE_FWD = 0.20        # m: sideways travel only at or behind this line
 VMAX, VMIN, KP = 0.08, 0.015, 0.8
 TOL, HOLD_S, RATE = 0.015, 0.5, 20.0
+try:    # chassis speed multiplier, set from the panel ("adam nav speed 1.5"). Only the top speed changes; start-up is ramped.
+    SPEED = min(2.0, max(0.5, float(open(HERE / "speed.txt").read().strip())))
+except Exception:
+    SPEED = 1.0
+VMAX *= SPEED; ACC = 0.10      # m/s^2: speed builds up gradually so the omni wheels do not slip on start
 WZ_MAX, K_YAW = 0.15, 1.0
 
 
@@ -91,6 +96,7 @@ def main():
     if pose is None: print("pose unknown: park the robot on a waypoint mark and run --reset <waypoint> first"); return 2
     legs = [WP[a.to].copy()] if a.jog else plan(pose[:2], WP[a.to])
     print(f"from right {pose[0]*100:.0f} forward {pose[1]*100:.0f} cm  ->  {a.to} {CFG['waypoints'][a.to]['name']} (right {WP[a.to][0]*100:.0f}, forward {WP[a.to][1]*100:.0f})")
+    if SPEED != 1.0: print(f"speed x{SPEED:g} (top {VMAX*100:.0f} cm/s)")
     for i, q in enumerate(legs, 1): print(f"  leg {i}: to right {q[0]*100:.0f}, forward {q[1]*100:.0f} cm")
     if not legs: print("already there"); return 0
     if not a.act: print("dry run: nothing published. Add --act to drive."); return 0
@@ -144,7 +150,7 @@ def main():
                     send(0, 0, 0); held = held or time.monotonic()
                     if time.monotonic() - held > HOLD_S: break
                     continue
-                held = None; sp = float(np.clip(KP * dist, VMIN, VMAX)); w = e / dist * sp
+                held = None; sp = float(np.clip(min(KP * dist, VMIN + ACC * (time.monotonic() - t0)), VMIN, VMAX)); w = e / dist * sp
                 c, s = np.cos(pose[2]), np.sin(pose[2])                                   # world -> body
                 send(c * w[0] + s * w[1], -s * w[0] + c * w[1], float(np.clip(-K_YAW * pose[2], -WZ_MAX, WZ_MAX)))
             print(f"  leg {i} done: right {pose[0]*100:.0f} forward {pose[1]*100:.0f} cm, heading {np.degrees(pose[2]):.1f} deg")

@@ -55,6 +55,7 @@ case "${1:-}" in
             reset) bash $C exec python /outputs/nav/goto.py --reset "${3:?waypoint}" ;;
             plan)  bash $C exec python /outputs/nav/goto.py --to "${3:?waypoint}" ;;
             go)    bash $C exec python /outputs/nav/goto.py --to "${3:?waypoint}" --act ;;
+            speed) echo "${3:-1}" > $D/outputs/nav/speed.txt; echo "chassis speed x$(cat $D/outputs/nav/speed.txt) (normal top speed 8 cm/s)" ;;
             jog)   bash $C exec python /outputs/nav/goto.py --jog "${3:?right_cm,forward_cm}" --act ;;   # small relative move, e.g. adam nav jog 0,5
             *) echo "adam nav where | reset <P> | plan <P> | go <P>   (P0 P1 P2 P3 P4 P5)" ;;
           esac ;;
