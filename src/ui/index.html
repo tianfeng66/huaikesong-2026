@@ -45,6 +45,8 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="step"><div class="n">6</div><div class="d"><b>模型抓取（VLA）</b><span class="mut">指令：Pick up the red sandbag. 到时间自动停。</span></div><select id="rsec"><option value="15">15 秒</option><option value="30">30 秒</option><option value="45">45 秒</option></select><button class="move" onclick="move('run',rsec.value)">开始抓</button></div>
 </div></div>
 
+<div class="card"><h2>任务步骤（第四题：长任务规划）<button onclick="run('missionplan')" style="float:right;min-height:30px;padding:3px 12px">刷新步骤</button></h2>
+<div id="mission" class="mut">点「刷新步骤」查看完整流程。目前只能预览，不能从这里一键执行。</div></div>
 <div class="card"><h2>底盘定点行驶 <span class="mut">原点 = 黄区停车记号；全程面朝墙，只平移</span></h2>
 <div class="row"><select id="nwp"><option value="P5">P5 黄区</option><option value="P0">P0 绿区远位</option><option value="P2">P2 绿区工作位</option><option value="P4">P4 红区远位</option><option value="P3">P3 红区工作位</option></select>
 <button onclick="run('navwhere')">现在在哪</button><button onclick="run('navplan',nwp.value)">预览路线（不动）</button><button class="move" onclick="move('navgo',nwp.value)">开过去</button>
@@ -72,7 +74,7 @@ async function tick(){try{const {j}=await api('/api/state');const q=j.quick;
  const busy=!!j.job.name;$('s_job').textContent=busy?`${j.job.label}（${j.job.who}，${j.job.sec} 秒）`:'空闲';$('s_job').className=busy?'warn':'ok';$('busy').textContent=busy?'执行中…':'';
  document.querySelectorAll('.steps button,.row button.move').forEach(b=>b.disabled=busy);
  const L=$('log'),atEnd=L.scrollTop+L.clientHeight>=L.scrollHeight-30;L.textContent=j.log.join('\n');if(atEnd)L.scrollTop=L.scrollHeight;
- drawMap(j.pose,j.now);const T=j.trials||[];$('ttab').innerHTML='<tr><th>时间</th><th>谁</th><th>位置</th><th>朝沙包</th><th>合爪</th><th>抓起</th><th>动作</th><th>备注</th></tr>'+T.slice().reverse().map(t=>`<tr><td>${t.t}</td><td>${t.who}</td><td>${t.pos}</td><td>${t.reach}</td><td>${t.close}</td><td>${t.lift}</td><td>${t.smooth}</td><td>${esc(t.note)}</td></tr>`).join('');
+ drawMap(j.pose,j.now);drawMission(j.mission);const T=j.trials||[];$('ttab').innerHTML='<tr><th>时间</th><th>谁</th><th>位置</th><th>朝沙包</th><th>合爪</th><th>抓起</th><th>动作</th><th>备注</th></tr>'+T.slice().reverse().map(t=>`<tr><td>${t.t}</td><td>${t.who}</td><td>${t.pos}</td><td>${t.reach}</td><td>${t.close}</td><td>${t.lift}</td><td>${t.smooth}</td><td>${esc(t.note)}</td></tr>`).join('');
  const ok=T.filter(t=>t.lift=='是').length;$('tsum').textContent=T.length?`已记 ${T.length} 次，抓起 ${ok} 次`:'还没有记录';}catch(e){if(e.message=='auth'){$('app').hidden=true;$('gate').hidden=false}else{$('busy').textContent='连不上 B70'}}}
 function set(id,v,a,b,soft){const e=$(id);e.textContent=v?a:b;e.className=v?'ok':(soft?'mut':'bad')}
 function esc(s){return String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
@@ -104,6 +106,7 @@ function drawMap(pose,now){window._pose=pose;window._now=now;if(!MAP||!MAP.map)r
  }else $('mapinfo').textContent='还没有位置数据';
  $('map').innerHTML=h}
 function mapFull(){const c=$('mapcard');if(document.fullscreenElement)document.exitFullscreen();else if(c.requestFullscreen)c.requestFullscreen()}
+function drawMission(m){if(!m||!m.steps)return;$('mission').innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px">'+m.steps.map(s=>{const cur=m.current==s.n,done=m.current>s.n||(m.status=='完成');const bg=cur?(m.status=='失败'?'#fee2e2':'#ffedd5'):(done?'#dcfce7':'#fff');return `<span style="border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:${bg};color:#111;font-size:14px">${s.n}. ${s.title}${s.moves?' <b style="color:#9a3412">动</b>':''}</span>`}).join('')+'</div><p class="mut" style="margin:8px 0 0">状态：'+m.status+(m.note?'，'+esc(m.note):'')+'（'+m.at+'）。带「动」字的步骤会让机器人运动。</p>'}
 async function run(cmd,arg,guarded){const {status,j}=await api('/api/run',{cmd,arg,guarded:!!guarded});if(status!=200)toast(j.msg||'失败');tick()}
 function move(cmd,arg){const names={replay:'回放昨晚动作',pose:'手臂到起始姿态',run:'模型抓取 '+(arg||'')+' 秒',navgo:'底盘开到 '+(arg||'')};$('dt').textContent='机器人将会运动';$('dm').textContent='即将执行：'+names[cmd];$('dg').checked=false;$('dok').onclick=()=>{if(!$('dg').checked){toast('请先勾选确认');return}$('dlg').close();run(cmd,arg,true)};$('dlg').showModal()}
 async function stopAll(){await api('/api/stop',{});tick()}

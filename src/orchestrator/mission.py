@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Mission sequencer for 危境取物 (tasks 2-5): runs the existing skills in order and records which step it is on.
+Runs on the B70 host. Each skill is one `adam ...` command; nothing here talks to the robot directly.
+
+  mission.py                  dry run: print the plan, run nothing
+  mission.py --act            run it for real (a person with the e-stop must stand by)
+  mission.py --act --pause    run, but wait for Enter before every step that moves the robot
+  mission.py --act --from 6   resume from step 6
+  mission.py --only 8         run a single step
+
+State for the control panel is written to MISSION_STATE (default /root/adam-data/ui/mission.json).
+A step fails when its command exits non-zero or its expected text is missing: the mission stops there
+(the robot holds still once commands stop) and can be resumed with --from.
+"""
+import argparse, json, os, subprocess, sys, time
+
+ADAM = os.environ.get("ADAM", "/root/adam-data/deploy/adam.sh")
+STATE = os.environ.get("MISSION_STATE", "/root/adam-data/ui/mission.json")
+YELLOW_HOLD_S = 12            # rule: 10-15 s in the yellow zone on the way back
+GRASP_S = 30
+
+# (title, command or None, moves the robot?, text that must appear in the output or None, time limit s)
+STEPS = [
+    ("确认指令并播报", ["say", "收到指令，前往红区取物"], False, None, 10),
+    ("底盘：到黄区", [ADAM, "nav", "go", "P5"], True, "ARRIVED", 90),
+    ("底盘：到红区远位", [ADAM, "nav", "go", "P4"], True, "ARRIVED", 90),
+    ("手臂：抬到起始姿态", [ADAM, "pose"], True, None, 40),
+    ("底盘：进入红区工作位", [ADAM, "nav", "go", "P3"], True, "ARRIVED", 60),
+    ("识别：确认沙包在工作区", [ADAM, "watch", "6"], False, "on target", 40),
+    ("抓取：VLA 模型", [ADAM, "run", str(GRASP_S)], True, "Episode completed", GRASP_S + 60),
+    ("底盘：退出到红区远位", [ADAM, "nav", "go", "P4"], True, "ARRIVED", 60),
+    ("底盘：到黄区", [ADAM, "nav", "go", "P5"], True, "ARRIVED", 90),
+    (f"黄区洗消：停留 {YELLOW_HOLD_S} 秒", ["hold", str(YELLOW_HOLD_S)], False, None, YELLOW_HOLD_S + 5),
+    ("底盘：到绿区远位", [ADAM, "nav", "go", "P0"], True, "ARRIVED", 90),
+    ("底盘：到绿区工作位", [ADAM, "nav", "go", "P2"], True, "ARRIVED", 60),
+    ("交付：放到桌上 / 交到人手（握稳才松爪）", ["todo", "交付动作和握稳判断尚未实现"], False, None, 5),
+    ("播报任务完成", ["say", "任务完成"], False, None, 10),
+]
+
+
+def save(i, status, note="", started=None):
+    d = {"steps": [{"n": k + 1, "title": s[0], "moves": s[2]} for k, s in enumerate(STEPS)], "current": i + 1 if i is not None else 0,
+         "status": status, "note": note[-300:], "started": started, "updated": time.time(), "at": time.strftime("%H:%M:%S")}
+    try:
+        os.makedirs(os.path.dirname(STATE), exist_ok=True); tmp = STATE + ".tmp"
+        json.dump(d, open(tmp, "w"), ensure_ascii=False); os.replace(tmp, STATE)
+    except Exception as e:
+        print("state not saved:", e)
+
+
+def builtin(cmd):
+    kind = cmd[0]
+    if kind == "say":      # hook for the TTS teammate: replace the print with a call to the speech service
+        print("[播报]", cmd[1]); return 0, cmd[1]
+    if kind == "hold":
+        n = int(cmd[1])
+        for k in range(n, 0, -1):
+            print(f"[计时] 黄区停留，还剩 {k} 秒", flush=True); time.sleep(1)
+        return 0, "hold done"
+    if kind == "todo":
+        print("[未实现]", cmd[1]); return 0, cmd[1]
+    return None
+
+
+def run_step(i, act):
+    title, cmd, moves, expect, limit = STEPS[i]
+    if not act:
+        print(f"  {i+1:>2}. {title:<28} {'[会动]' if moves else '      '}  {' '.join(cmd)}"); return True
+    print(f"\n=== 第 {i+1} 步：{title} ===", flush=True)
+    b = builtin(cmd)
+    if b is not None:
+        return b[0] == 0
+    try:
+        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=limit, env=dict(os.environ, ADAM_YES="1"))
+        out, rc = p.stdout, p.returncode
+    except subprocess.TimeoutExpired as e:
+        subprocess.run([ADAM, "halt"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        out, rc = (e.stdout or "") + "\n[超时，已发停止]", 124
+    print(out[-1500:])
+    if rc != 0:
+        print(f"第 {i+1} 步失败：返回码 {rc}"); return False
+    if expect and expect not in out:
+        print(f"第 {i+1} 步没有达到预期（输出里没有「{expect}」）"); return False
+    return True
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--act", action="store_true"); ap.add_argument("--pause", action="store_true")
+    ap.add_argument("--from", dest="start", type=int, default=1); ap.add_argument("--only", type=int)
+    a = ap.parse_args()
+    idx = [a.only - 1] if a.only else list(range(a.start - 1, len(STEPS)))
+    if not a.act:
+        print("任务步骤（预览，不执行）："); [run_step(i, False) for i in range(len(STEPS))]
+        save(None, "预览"); print("\n加 --act 才会执行；加 --pause 每个会动的步骤前等回车。"); return 0
+    t0 = time.strftime("%H:%M:%S")
+    for i in idx:
+        save(i, "执行中", started=t0)
+        if a.pause and STEPS[i][2]:
+            input(f"\n下一步会动：{STEPS[i][0]}。确认急停有人守着，按回车继续（Ctrl+C 放弃）…")
+        if not run_step(i, True):
+            save(i, "失败", f"第 {i+1} 步「{STEPS[i][0]}」失败，可用 --from {i+1} 重试", started=t0); return 1
+    save(idx[-1], "完成", started=t0); print("\n任务完成"); return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        subprocess.run([ADAM, "halt"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); print("\n已中断，已发停止"); sys.exit(130)
