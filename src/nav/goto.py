@@ -48,7 +48,7 @@ def daemon_pose():
     """Pose from odom_daemon.py if it wrote within the last second, else None."""
     try:
         d = json.load(open(STATE))
-        if d.get("src") == "odom" and time.time() - d.get("epoch", 0) < 1.0 and (d.get("enc_age") or 9) < 0.5:
+        if d.get("src") == "odom" and time.time() - d.get("epoch", 0) < 1.0 and (9 if d.get("enc_age") is None else d["enc_age"]) < 0.5:
             return np.array([d["right_m"], d["forward_m"], d["heading_rad"]])
     except Exception:
         pass
