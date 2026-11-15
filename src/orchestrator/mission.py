@@ -104,6 +104,44 @@ def emit_speech(text, step=None, status=""):
         pass
 
 
+# ---- 操作票模式 (--ticket): ask before the key steps; no "yes" within the time limit -> go back to the start ----
+TICKET = {"底盘：P2 → P3 平移到红区工作位": "是否确认进入红区？", "抓取：VLA 模型": "是否确认抓取？",
+          "底盘：P3 → P4 后退到红区远位": "是否确认返回？", "黄区洗消": "是否确认在黄区清洗？", "放下：张开夹爪": "是否确认放置到安全区域？"}
+CONFIRM = os.path.join(os.path.dirname(STATE), "confirm.json")
+TICKET_WAIT_S = int(os.environ.get("TICKET_WAIT_S", "30"))
+
+
+def ticket_question(title):
+    return next((q for k, q in TICKET.items() if title.startswith(k)), None)
+
+
+def wait_confirm(i, q, t0):
+    """True = confirmed. False = refused or nobody answered in time."""
+    try: os.remove(CONFIRM)
+    except OSError: pass
+    asked = time.time(); print(f"\n[操作票] {q}（{TICKET_WAIT_S} 秒内回答“确认”，否则自动返回）", flush=True)
+    emit_speech(q, step=i + 1, status="ask"); save(i, "等待确认", q, started=t0); remember("ticket_ask", n=i + 1, q=q)
+    while time.time() - asked < TICKET_WAIT_S:
+        time.sleep(0.3)
+        try:
+            d = json.load(open(CONFIRM))
+        except Exception:
+            continue
+        if d.get("t", 0) >= asked - 1:
+            print(f"[操作票] {'已确认' if d.get('yes') else '已拒绝'}（{d.get('who', '')}）", flush=True); remember("ticket_answer", n=i + 1, yes=bool(d.get("yes"))); return bool(d.get("yes"))
+    print("[操作票] 超时没有确认", flush=True); remember("ticket_timeout", n=i + 1); return False
+
+
+def go_home(i, t0):
+    """Refused / unanswered ticket: drive back to the start mark, lower the arms, end the mission."""
+    emit_speech("没有确认，自动返回起点。", step=i + 1, status="return"); save(i, "自动返回", "操作票未确认，正在返回起点", started=t0)
+    print("\n=== 操作票未确认：返回起点 ===", flush=True)
+    for argv in ([ADAM, "nav", "go", "P0"], [ADAM, "pose", "down"]):
+        try: subprocess.run(argv, timeout=180)
+        except Exception as e: print("return step failed:", e)
+    save(i, "已返回", f"第 {i+1} 步前未确认，已返回起点", started=t0); remember("returned", n=i + 1)
+
+
 def builtin(cmd, step_num=None):
     kind = cmd[0]
     if kind == "say":      # hook for the TTS teammate: replace the print with a call to the speech service
@@ -159,6 +197,7 @@ def main():
     ap.add_argument("--act", action="store_true"); ap.add_argument("--pause", action="store_true")
     ap.add_argument("--from", dest="start", type=int, default=1); ap.add_argument("--only", type=int)
     ap.add_argument("--loops", type=int, default=1, help="repeat the cycle this many times")
+    ap.add_argument("--ticket", action="store_true", help="操作票模式: ask before the key steps; no confirmation -> return to the start")
     ap.add_argument("--no-grasp", action="store_true", help="cruise only: skip looking for the sandbag, grasping, the holding check and delivery")
     a = ap.parse_args()
     idx = [a.only - 1] if a.only else list(range(a.start - 1, len(STEPS)))
@@ -173,6 +212,10 @@ def main():
     while queue:
         i = queue.pop(0)
         save(i, "执行中", started=t0)
+        q = ticket_question(STEPS[i][0]) if a.ticket else None
+        if q and not wait_confirm(i, q, t0):
+            go_home(i, t0); return 3
+        if q: save(i, "执行中", started=t0)
         if a.pause and STEPS[i][2]:
             input(f"\n下一步会动：{STEPS[i][0]}。确认急停有人守着，按回车继续（Ctrl+C 放弃）…")
         if STEPS[i][2] and not link_ok():      # a moving step never starts on a broken link: wait for the reconnect

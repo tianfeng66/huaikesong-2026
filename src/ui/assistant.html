@@ -39,7 +39,7 @@ a{color:var(--run)}
   <div class="pills" id="pills"></div>
   <canvas id="bot" width="760" height="760" style="display:block;margin:0 auto;width:100%;max-width:380px;aspect-ratio:1"></canvas>
   <div id="mood">你好，我是 Adam</div><div id="sub">我可以介绍项目，也可以指挥机器人</div>
-  <div id="confirm"><b id="ctext"></b><div class="chips"><button class="chip yes" onclick="say_('确认')">确认，急停有人守着</button><button class="chip no" onclick="say_('取消')">取消</button></div></div>
+  <div id="confirm"><b id="ctext"></b><div class="chips" id="cbtn"></div></div>
   <div class="chips" id="caps"></div>
   <div class="row"><input id="t" placeholder="对我说，或者在这里打字" onkeydown="if(event.key==='Enter')say_()"><button class="chip" id="mic" onclick="mic()">🎤</button></div>
  </div>
@@ -47,7 +47,7 @@ a{color:var(--run)}
   <div class="card"><h2>对话</h2><div id="chat"></div></div>
   <div class="card" id="vid" style="display:none"><h2>真机演示（8 倍速）<a href="#" onclick="$('vid').style.display='none';return false" style="float:right">收起</a></h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><video controls muted playsinline preload="none" poster="/media/demo01.jpg" src="/media/demo01_8x.mp4" style="width:100%;border-radius:10px;max-height:420px;background:#000"></video><video controls muted playsinline preload="none" poster="/media/demo02.jpg" src="/media/demo02_8x.mp4" style="width:100%;border-radius:10px;max-height:420px;background:#000"></video></div></div>
   <div class="card"><h2>任务状态 <span id="mstat"></span></h2><div id="steps"><span style="color:var(--mut)">还没有任务。说“取沙包”开始。</span></div>
-  <p style="color:var(--mut);font-size:13px;margin:10px 0 0">位置 <span id="pos">—</span> · 模型 <span id="model">—</span> · <a href="/">打开完整控制台</a></p></div>
+  <p style="color:var(--mut);font-size:13px;margin:10px 0 0">最近操作 <span id="lop">—</span> · 位置 <span id="pos">—</span> · 模型 <span id="model">—</span> · <a href="/">打开完整控制台</a></p></div>
  </div>
 </div>
 <script>
@@ -105,15 +105,18 @@ function bub(k,t,at){const d=document.createElement('div');d.className='b '+k;d.
 async function tick(){let j;try{j=await api('/api/state')}catch(e){return}const q=j.quick||{},dok=q.data_age!==null&&q.data_age<2,on=q.robot&&dok;
  const P=(ok,t)=>`<span class="pill ${ok?'g':'r'}">${ok?'●':'✕'} ${t}</span>`;$('pills').innerHTML=P(q.robot,'机器人')+P(dok,'数据')+P(q.server,'模型')+P(q.client,'客户端');
  const v=j.voice||[];if(v.length!==lastN){$('chat').innerHTML='';v.forEach(h=>bub(h.status==='heard'?'me':'bot',h.text,h.at));lastN=v.length}
- const sp=j.speech||[];if(sp.length){const last=sp[sp.length-1];if(seenSpeech&&last.ts>seenSpeech&&last.status!=='voice'&&last.status!=='ask'&&last.status!=='stop'){bub('bot',last.text,last.at);speak(last.text)}seenSpeech=last.ts}
+ const sp=j.speech||[];if(sp.length){const last=sp[sp.length-1];if(seenSpeech&&last.ts>seenSpeech&&last.step!==null&&last.step!==undefined||(last.status==='start'||last.status==='abort'||last.status==='return'||last.status==='fail'||last.status==='regrasp')){bub('bot',last.text,last.at);speak(last.text)}seenSpeech=last.ts}
  const m=j.mission||{},busy=j.job&&j.job.name;
- if(j.pending){face('ask');$('mood').textContent='等你确认';$('sub').textContent='说“确认”或“取消”';$('confirm').style.display='block';$('ctext').textContent='将要执行：'+j.pending+'。机器人会运动。'}
+ const YN=(y,n)=>`<button class="chip yes" onclick="say_('${y}')">${y}</button><button class="chip no" onclick="say_('${n}')">${n}</button>`;
+ if(j.ticket){face('ask');$('mood').textContent='操作票：等你确认';$('sub').textContent='30 秒内不确认，我会自动返回起点';$('confirm').style.display='block';$('ctext').textContent=j.ticket;$('cbtn').innerHTML=YN('确认','不确认')}
+ else if(j.pending&&j.pending.indexOf('选择模式')>=0){face('ask');$('mood').textContent='选一个模式';$('sub').textContent='先确认急停有人守着';$('confirm').style.display='block';$('ctext').textContent='取沙包：用哪种模式？';$('cbtn').innerHTML=`<button class="chip yes" onclick="say_('操作票模式')">操作票模式（逐步确认）</button><button class="chip yes" onclick="say_('纯享模式')">纯享模式（一口气走完）</button><button class="chip no" onclick="say_('取消')">取消</button>`}
+ else if(j.pending){face('ask');$('mood').textContent='等你确认';$('sub').textContent='说“确认”或“取消”';$('confirm').style.display='block';$('ctext').textContent='将要执行：'+j.pending+'。机器人会运动。';$('cbtn').innerHTML=YN('确认','取消')}
  else{$('confirm').style.display='none';if(!on){face('off');$('mood').textContent='机器人没连上';$('sub').textContent='我先等它上线'}
   else if(busy){face('run');$('mood').textContent='正在执行';$('sub').textContent=j.job.label+(m.steps&&m.current?`（第 ${m.current} 步）`:'')}
   else if(m.status==='失败'){face('bad');$('mood').textContent='上一次没走完';$('sub').textContent=(m.note||'').slice(0,40)}
   else{face('idle');$('mood').textContent='待命中';$('sub').textContent='我能帮你做下面这些事'}}
  if(m.steps){$('mstat').textContent='· '+(m.status||'')+(m.at?' '+m.at:'');$('steps').innerHTML=m.steps.map(s=>{const cur=m.current==s.n,done=m.current>s.n||m.status==='完成';const c=cur?(m.status==='失败'?'fail':(m.status==='完成'?'done':'cur')):(done?'done':'');return `<div class="st ${c}"><i>${done&&!cur?'✓':s.n}</i>${s.title}</div>`}).join('');const c=document.querySelector('.st.cur,.st.fail');if(c)c.scrollIntoView({block:'nearest'})}
- const ps=j.pose||{};live=!!(on&&ps.arm_l&&ps.arm_r&&ps.arm_age!==null&&ps.arm_age<2);if(live){QT.L=ps.arm_l;QT.R=ps.arm_r;GR.L=ps.grip_l||0;GR.R=ps.grip_r||0}if(j.pose)$('pos').textContent=`右 ${(j.pose.right_m*100).toFixed(0)} cm，前 ${(j.pose.forward_m*100).toFixed(0)} cm`;$('model').textContent=(j.model||'').replace('adam_','').replace('_pytorch','')}
+ const ps=j.pose||{};live=!!(on&&ps.arm_l&&ps.arm_r&&ps.arm_age!==null&&ps.arm_age<2);if(live){QT.L=ps.arm_l;QT.R=ps.arm_r;GR.L=ps.grip_l||0;GR.R=ps.grip_r||0}const lo=j.last_op||{};$('lop').textContent=lo.who?`${lo.who}${lo.ip?'（'+lo.ip+'）':''} ${lo.ago<90?lo.ago+' 秒前':Math.round(lo.ago/60)+' 分钟前'}`:'—';if(j.pose)$('pos').textContent=`右 ${(j.pose.right_m*100).toFixed(0)} cm，前 ${(j.pose.forward_m*100).toFixed(0)} cm`;$('model').textContent=(j.model||'').replace('adam_','').replace('_pytorch','')}
 function start(){$('gate').hidden=true;$('app').hidden=false;$('caps').innerHTML=CAPS.map(c=>`<button class="chip" title="${c[1]}" onclick="say_('${c[0]}')">${c[0]}</button>`).join('')+`<button class="chip stop" onclick="say_('停')">停</button>`+'<div style="flex-basis:100%;color:var(--mut);font-size:13px;margin-top:4px">也可以问我：</div>'+ASK.map(q=>`<button class="chip" style="font-size:14px;padding:6px 12px;background:transparent" onclick="say_('${q}')">${q}</button>`).join('');tick();setInterval(tick,1500)}
 (async()=>{try{if(!KEY)throw 0;await api('/api/state');start()}catch(e){$('gate').hidden=false}})();
 </script></body></html>

@@ -37,6 +37,7 @@ CMDS = {  # name -> (argv builder, moves robot?, label)
     "navgo": (lambda a: [ADAM, "nav", "go", wp(a)], True, "底盘：开到点位"),
     "cruise": (lambda a: ["/usr/bin/python3", "/root/adam-data/ui/mission.py", "--act", "--no-grasp", "--loops", str(min(max(int(a or 1), 1), 5))], True, "总流程：底盘巡航（不含夹取）"),
     "fullrun": (lambda a: (lambda loops, hand: ["/usr/bin/env", "MISSION_HAND=" + (hand if hand in ("right", "left") else "right"), "/usr/bin/python3", "/root/adam-data/ui/mission.py", "--act", "--loops", str(min(max(int(loops or 1), 1), 5))])(*(str(a or "1").split(":") + ["right"])[:2]), True, "总流程：全流程（含夹取）"),
+    "ticketrun": (lambda a: (lambda loops, hand: ["/usr/bin/env", "MISSION_HAND=" + (hand if hand in ("right", "left") else "right"), "/usr/bin/python3", "/root/adam-data/ui/mission.py", "--act", "--ticket", "--loops", str(min(max(int(loops or 1), 1), 5))])(*(str(a or "1").split(":") + ["right"])[:2]), True, "总流程：操作票模式（关键步骤逐步确认）"),
     "resume": (lambda a: (lambda step, hand: ["/usr/bin/env", "MISSION_HAND=" + (hand if hand in ("right", "left", "auto") else "right"), "/usr/bin/python3", "/root/adam-data/ui/mission.py", "--act", "--from", str(min(max(int(step or 13), 1), 20))])(*(str(a or "13").split(":") + ["right"])[:2]), True, "总流程：从指定步继续"),
     "holding": (lambda a: [ADAM, "holding", a if a in ("left", "right") else "right"], False, "检查夹爪持物"),
     "model": (lambda a: ["/root/adam-data/tools/switch_model.sh", {"v1": "adam_v1b_14508_pytorch", "v2": "adam_v2_5999_pytorch", "v3": "adam_v3_15999_pytorch"}[str(a)]], False, "切换后端模型"),
@@ -166,6 +167,9 @@ def pump(proc, name, label, who):
         job.update(name=None, label=None, proc=None, since=0, who="")
 
 
+LAST_OP = {"who": "", "t": 0, "label": "", "ip": ""}
+
+
 def start(name, arg, who, guarded):
     if name not in CMDS:
         return 400, "没有这个命令"
@@ -183,6 +187,7 @@ def start(name, arg, who, guarded):
         proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, start_new_session=True)
         job.update(name=name, label=label, proc=proc, since=time.time(), who=who)
     log(f"—— {who} 开始：{label} {arg or ''} ——")
+    if moves: LAST_OP.update(who=who, t=time.time(), label=label)
     threading.Thread(target=pump, args=(proc, name, label, who), daemon=True).start()
     return 200, "ok"
 
@@ -234,6 +239,18 @@ VOICE_WAIT_S = 15
 _voice = {"pending": None, "t": 0, "log": collections.deque(maxlen=30)}
 
 
+def ticket_answer(yes, who):
+    """Answer the question a running 操作票 mission is waiting on (mission.py polls this file)."""
+    json.dump({"yes": bool(yes), "who": who, "t": time.time()}, open(os.path.join(HERE, "confirm.json"), "w"), ensure_ascii=False)
+    log(f"[操作票] {who}：{'确认' if yes else '不确认'}")
+    return "已确认" if yes else "已拒绝"
+
+
+def ticket_waiting():
+    m = jread(os.path.join(HERE, "mission.json")) or {}
+    return m.get("note") if m.get("status") == "等待确认" and time.time() - m.get("updated", 0) < 40 else None
+
+
 def voice_say(text, status="voice"):
     """Reply goes to the page and to the same speech file the mission uses, so the TTS service reads it out."""
     _voice["log"].append({"at": time.strftime("%H:%M:%S"), "text": text, "status": status})
@@ -261,6 +278,11 @@ def voice_op(text, who):
     if any(k in t for k in VOICE_STOP) and not any(k in t for k in ("停留", "停多久")):
         _voice["pending"] = None; halt(who + "(语音)")
         return {"say": voice_say("已停止。", "stop"), "action": "stop"}
+    if ticket_waiting():                                  # a 操作票 mission is asking: yes / no answers it
+        if any(k in t for k in VOICE_NO) or "不" in t:
+            ticket_answer(False, who); return {"say": voice_say("好，不执行，返回起点。"), "action": "ticket_no"}
+        if any(k in t for k in VOICE_YES):
+            ticket_answer(True, who); return {"say": voice_say("收到，继续。"), "action": "ticket_yes"}
     pend = _voice["pending"] if time.time() - _voice["t"] <= VOICE_WAIT_S else None
     if pend and any(k in t for k in VOICE_NO):
         _voice["pending"] = None
@@ -269,6 +291,14 @@ def voice_op(text, who):
         _voice["pending"] = None
         code, msg = start(pend[0], pend[1], who + "(语音)", True)
         return {"say": voice_say(f"开始执行{pend[2]}。" if code == 200 else f"没有执行：{msg}"), "action": pend[0] if code == 200 else None}
+    if pend and pend[0] == "mode":
+        strict = any(k in t for k in ("操作票", "严格", "安全", "逐步", "一步一步"))
+        easy = any(k in t for k in ("纯享", "展示", "一口气", "直接", "连续"))
+        if strict or easy:
+            _voice["pending"] = None
+            code, msg = start("ticketrun" if strict else "fullrun", "1:right", who + "(语音)", True)
+            ok_say = "好，操作票模式。关键步骤我会先问你，三十秒内不确认我就自动返回。现在出发。" if strict else "好，纯享模式，一口气走完。现在出发。"
+            return {"say": voice_say(ok_say if code == 200 else f"没有执行：{msg}"), "action": ("ticketrun" if strict else "fullrun") if code == 200 else None}
     for keys, cmd, arg, name, moves in VOICE_INTENTS:
         if any(k in t for k in keys):
             if not moves:
@@ -277,6 +307,9 @@ def voice_op(text, who):
             q = quick()
             if not (q.get("robot") and q.get("data_age") is not None and q["data_age"] < 2):
                 return {"say": voice_say("机器人没有连上，不能执行。请先检查连接。"), "action": None}
+            if cmd == "fullrun":
+                _voice["pending"] = ("mode", None, "取沙包：选择模式"); _voice["t"] = time.time()
+                return {"say": voice_say("好的，去取沙包。请确认急停有人守着，然后告诉我：用操作票模式，还是纯享模式？操作票模式每个关键步骤都先问你。", "ask"), "action": "ask", "pending": "取沙包：选择模式"}
             _voice["pending"] = (cmd, arg, name); _voice["t"] = time.time()
             return {"say": voice_say(f"将要执行{name}，机器人会运动。请确认急停有人守着，然后说确认。", "ask"), "action": "ask", "pending": name}
     if any(k in t for k in ("演示", "视频", "看看效果", "放电影", "放一下")):
@@ -379,7 +412,7 @@ class H(BaseHTTPRequestHandler):
                             speech.append(json.loads(raw_line))
                 except Exception:
                     speech = []
-            return self.send(200, {"job": j, "log": list(logbuf)[-120:], "history": list(history), "quick": quick(), "model": (open("/root/adam-data/infer/current_model.txt").read().strip() if os.path.exists("/root/adam-data/infer/current_model.txt") else "?"), "trials": trials, "pose": jread(NAVDIR + "/nav_pose.json"), "now": time.time(), "mission": jread(os.path.join(HERE, "mission.json")), "speech": speech, "voice": list(_voice["log"])[-12:], "pending": (_voice["pending"][2] if _voice["pending"] and time.time() - _voice["t"] <= VOICE_WAIT_S else None), "calib": calib_load(), "waypoints": (jread(WPFILE) or {}).get("waypoints", {}),
+            return self.send(200, {"job": j, "log": list(logbuf)[-120:], "history": list(history), "quick": quick(), "model": (open("/root/adam-data/infer/current_model.txt").read().strip() if os.path.exists("/root/adam-data/infer/current_model.txt") else "?"), "trials": trials, "pose": jread(NAVDIR + "/nav_pose.json"), "now": time.time(), "mission": jread(os.path.join(HERE, "mission.json")), "speech": speech, "last_op": dict(LAST_OP, ago=int(time.time() - LAST_OP["t"]) if LAST_OP["t"] else None), "me_ip": self.client_address[0], "ticket": ticket_waiting(), "voice": list(_voice["log"])[-12:], "pending": (_voice["pending"][2] if _voice["pending"] and time.time() - _voice["t"] <= VOICE_WAIT_S else None), "calib": calib_load(), "waypoints": (jread(WPFILE) or {}).get("waypoints", {}),
                                    "cmds": {k: {"label": v[2], "moves": v[1]} for k, v in CMDS.items()}})
         self.send(404, {"error": "not found"})
 
@@ -393,7 +426,10 @@ class H(BaseHTTPRequestHandler):
         who = str(body.get("who", ""))[:12] or "匿名"
         if self.path == "/api/run":
             code, msg = start(str(body.get("cmd")), body.get("arg"), who, bool(body.get("guarded")))
+            if code == 200 and CMDS[str(body.get("cmd"))][1]: LAST_OP["ip"] = self.client_address[0]
             return self.send(code, {"ok": code == 200, "msg": msg})
+        if self.path == "/api/confirm":
+            return self.send(200, {"ok": True, "msg": ticket_answer(bool(body.get("yes")), who)})
         if self.path == "/api/voice":
             return self.send(200, dict(voice_op(body.get("text"), who), ok=True, history=list(_voice["log"])[-8:]))
         if self.path == "/api/stop":
