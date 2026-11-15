@@ -1,0 +1,55 @@
+{
+  "cases": 6,
+  "camera_views": 18,
+  "action_steps_compared": 180,
+  "live_config": {
+    "rtc": "TRAINED",
+    "denoise_steps": 10,
+    "graph": false,
+    "cpu_threads": 2,
+    "simultaneous_va_decode": true
+  },
+  "candidate_vs_reference": {
+    "vision_batch": {
+      "right_arm_mean_abs_deg": 0.0070962037758549755,
+      "right_arm_max_abs_deg": 0.10524888455604124,
+      "right_gripper_sign_flips": 0,
+      "rtc_prefix_raw_equal": true
+    },
+    "vision_batch_resize": {
+      "right_arm_mean_abs_deg": 0.006451158491773707,
+      "right_arm_max_abs_deg": 0.06771954247427081,
+      "right_gripper_sign_flips": 0,
+      "rtc_prefix_raw_equal": true
+    }
+  },
+  "repeat_same_mode": {
+    "reference": {
+      "cases": 6,
+      "right_arm_max_abs_deg": 0.1080769075218588,
+      "right_arm_mean_abs_deg_across_cases": 0.007482821578952531,
+      "right_gripper_sign_flips": 0
+    },
+    "vision_batch": {
+      "cases": 6,
+      "right_arm_max_abs_deg": 0.04964077252584092,
+      "right_arm_mean_abs_deg_across_cases": 0.005359969310132062,
+      "right_gripper_sign_flips": 0
+    },
+    "vision_batch_resize": {
+      "cases": 6,
+      "right_arm_max_abs_deg": 0.044317124815951424,
+      "right_arm_mean_abs_deg_across_cases": 0.005389409461823112,
+      "right_gripper_sign_flips": 0
+    }
+  },
+  "resize_pixels": {
+    "count": 2709504,
+    "different": 184,
+    "max_abs": 1,
+    "mean_abs_u8": 6.790910808767952e-05,
+    "different_fraction": 6.790910808767952e-05
+  },
+  "weight_sha256": "21b82fdb8ac47fea413100c9144482027c752c668d67f105b8dab1c6069fce31",
+  "limitations": "Recorded frames and robot states not proved synchronized; no physical-robot validation."
+}
