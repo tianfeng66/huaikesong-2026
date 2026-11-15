@@ -6,12 +6,13 @@ Someone else rewriting the file (goto.py --reset) is adopted as the new truth.""
 import json, os, pathlib, time
 import numpy as np
 import rclpy
-from sensor_msgs.msg import JointState
+from sensor_msgs.msg import JointState, Joy
 
 HERE = pathlib.Path(__file__).resolve().parent
 CFG = json.load(open(HERE / "waypoints.json"))
 JINV = np.linalg.inv(np.array(CFG["J_wheel_from_cmd"])); WRAP = float(CFG["encoder_wrap_rad"])
 STATE = pathlib.Path(os.environ.get("NAV_STATE", "/outputs/nav_pose.json"))
+MARKS = STATE.with_name("nav_marks.json")     # VR-controller calibration session: written by the control panel, marks appended here
 
 
 def read():
@@ -37,6 +38,41 @@ def main():
             s["pose"] = s["pose"] + np.array([c * b[0] - sn * b[1], sn * b[0] + c * b[1], b[2]]); s["moved"] += float(np.hypot(b[0], b[1]))
         s["last"] = p
     node.create_subscription(JointState, "/chassis/joint_states", cb, 50)
+    joy = {"prev": None, "x": 0, "y": 0}
+
+    def joy_cb(m):                      # left controller: buttons[2] = X, buttons[3] = Y (same as the recording platform)
+        b = list(m.buttons)
+        if len(b) < 4: return
+        if joy["prev"] is not None:
+            if joy["prev"][2] == 0 and b[2] == 1: joy["x"] += 1
+            if joy["prev"][3] == 0 and b[3] == 1: joy["y"] += 1
+        joy["prev"] = b
+    node.create_subscription(Joy, "/xr/left_hand_inputs", joy_cb, 20)
+
+    def handle_marks(speed_cm_s):
+        """X = 'the robot is standing on the next mark of the list'; first X of a session = origin. Y = undo the last mark."""
+        nx, ny = joy["x"], joy["y"]; joy["x"] = joy["y"] = 0
+        if not (nx or ny): return
+        try:
+            d = json.load(open(MARKS))
+        except Exception:
+            return
+        if not d.get("active"): return
+        marks = d.setdefault("marks", []); seq = d.get("seq", [])
+        for _ in range(ny):
+            if marks: marks.pop()
+        for _ in range(nx):
+            if speed_cm_s > 1.5:
+                d["last_msg"] = time.strftime("%H:%M:%S") + " 车还在动，这次 X 没有记录"; continue
+            if len(marks) >= len(seq):
+                d["last_msg"] = time.strftime("%H:%M:%S") + " 顺序表已经走完，多按的 X 没有记录"; continue
+            label = seq[len(marks)]
+            if not marks:                               # first mark of the session defines the origin
+                s["pose"] = np.zeros(3); s["known"] = True
+            marks.append({"wp": label, "right_cm": round(float(s["pose"][0]) * 100, 1), "forward_cm": round(float(s["pose"][1]) * 100, 1),
+                          "heading_deg": round(float(np.degrees(s["pose"][2])), 1), "t": time.strftime("%H:%M:%S"), "who": "手柄X"})
+            d["last_msg"] = time.strftime("%H:%M:%S") + f" 已记录 {label}"
+        tmp = MARKS.with_suffix(".tmp"); json.dump(d, open(tmp, "w"), ensure_ascii=False); os.replace(tmp, MARKS)
     wrote = 0.0; my_mtime = 0.0; speed_ref = (time.time(), 0.0); speed = 0.0
     while rclpy.ok():
         rclpy.spin_once(node, timeout_sec=0.05)
@@ -51,6 +87,7 @@ def main():
         except FileNotFoundError:
             pass
         if now - speed_ref[0] >= 1.0: speed = (s["moved"] - speed_ref[1]) / (now - speed_ref[0]); speed_ref = (now, s["moved"])
+        handle_marks(speed * 100)
         tmp = STATE.with_suffix(".tmp")
         json.dump({"src": "odom", "right_m": float(s["pose"][0]), "forward_m": float(s["pose"][1]), "heading_rad": float(s["pose"][2]),
                    "known": s["known"], "epoch": now, "enc_age": round(now - s["t"], 2) if s["t"] else None,

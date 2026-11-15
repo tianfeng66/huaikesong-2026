@@ -45,8 +45,17 @@ CALIB = os.path.join(HERE, "calib.json")
 WPFILE = NAVDIR + "/nav/waypoints.json"
 
 
+MARKS = NAVDIR + "/nav_marks.json"
+VR_SEQ = ["P5", "P4", "P3", "P5", "P2", "P1", "P0", "P5"]
+
+
 def calib_load():
-    return jread(CALIB) or {"records": [], "checks": {}, "eyeball": {}, "notes": "", "applied": None}
+    c = jread(CALIB) or {"records": [], "checks": {}, "eyeball": {}, "notes": "", "applied": None}
+    m = jread(MARKS)
+    if m:
+        marks = m.get("marks", []); seq = m.get("seq", VR_SEQ)
+        c["vr"] = {"active": bool(m.get("active")), "marks": marks, "seq": seq, "next": seq[len(marks)] if len(marks) < len(seq) else None, "msg": m.get("last_msg", "")}
+    return c
 
 
 def calib_save(c):
@@ -69,6 +78,16 @@ def calib_op(body, who):
             return 400, "车还在动：停稳 3 秒再记录"
         c["records"].append({"wp": w, "right_cm": round(p["right_m"] * 100, 1), "forward_cm": round(p["forward_m"] * 100, 1),
                              "heading_deg": round(p["heading_rad"] * 57.2958, 1), "t": time.strftime("%H:%M:%S"), "who": who})
+    elif act == "vr_start":
+        json.dump({"active": True, "started": time.time(), "seq": VR_SEQ, "marks": [], "last_msg": ""}, open(MARKS, "w"), ensure_ascii=False)
+        log(f"—— {who} 开始手柄标定：第一次按 X = 黄区原点 ——"); c.pop("vr", None); calib_save(c); return 200, "ok"
+    elif act == "vr_stop":
+        m = jread(MARKS) or {}
+        marks = m.get("marks", [])
+        if marks:
+            c["records"] = [r for r in c["records"] if r.get("who") != "手柄X"] + marks[1:]     # marks[0] is the origin itself
+        m["active"] = False; json.dump(m, open(MARKS, "w"), ensure_ascii=False); c.pop("vr", None)
+        log(f"—— {who} 结束手柄标定：收下 {max(len(marks) - 1, 0)} 个点 ——")
     elif act == "undo":
         if c["records"]: c["records"].pop()
     elif act == "check":
@@ -106,7 +125,7 @@ def calib_op(body, who):
         c["applied"] = {"t": time.strftime("%H:%M:%S"), "who": who, "changed": changed}; log("—— 标定已应用：" + "；".join(changed) + " ——")
     else:
         return 400, "未知操作"
-    calib_save(c); return 200, "ok"
+    c.pop("vr", None); calib_save(c); return 200, "ok"
 
 
 lock = threading.Lock()
