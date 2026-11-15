@@ -10,7 +10,8 @@
 #   adam release [right|left]   open that gripper (UNTESTED on the robot)
 #   adam holding [right|left]        is the right gripper holding something? (finger position; threshold to be tuned on the robot)
 #   adam halt           ask running robot programs to stop cleanly (Ctrl+C equivalent)
-#   adam run [sec] [right|left]   the model drives the arms for N seconds; right/left picks the v2 prompt (no hand: v1 prompt)
+#   adam run [sec] [right|left]   the model drives the arms for N seconds; right also moves the left arm over 5 s to
+#                                 the half-raised hold pose and ignores policy commands for the left arm/gripper
 set -euo pipefail
 D=/root/adam-data/deploy
 C=/root/adam-data/deploy/clientkit/run_client.sh
@@ -44,8 +45,10 @@ case "${1:-}" in
   watch)  bash $C exec python /outputs/ws/enter_workspace.py --mode watch --seconds "${2:-30}" ;;
   replay) bash $C exec python /outputs/ws/ep_tool.py replay /outputs/ds/ep154.npz --speed 0.5 --ramp-s 10 ${ADAM_YES:+--yes} ;;
   pose)   bash $C exec python /outputs/ws/ep_tool.py zero "$(start_file "${2:-v1}")" --ramp-s 10 ${ADAM_YES:+--yes} ;;
-  run)    S=${2:-15}; bash $C exec python examples/teleavatar_v2/main.py --remote-host 127.0.0.1 --remote-port 8000 \
+  run)    S=${2:-15}; H=${3:-v1}; FREEZE_LEFT=(); [ "$H" = right ] && FREEZE_LEFT=(--freeze-left-arm)
+          bash $C exec python examples/teleavatar_v2/main.py --remote-host 127.0.0.1 --remote-port 8000 \
             --rtc --enable-chassis --chassis-max-vx 0.01 --chassis-max-vy 0.01 --chassis-max-wz 0.01 \
-            --video-decode va --prompt "$(hand_prompt "${3:-v1}")" --num-episodes 1 --max-episode-steps $((S*45)) 2>&1 | tee -a $D/outputs/run_$(date +%H%M%S).log ;;
+            "${FREEZE_LEFT[@]}" --video-decode va --prompt "$(hand_prompt "$H")" \
+            --num-episodes 1 --max-episode-steps $((S*45)) 2>&1 | tee -a $D/outputs/run_$(date +%H%M%S).log ;;
   *) sed -n 2,14p "$0" ;;
 esac
