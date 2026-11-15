@@ -16,6 +16,7 @@ header{background:var(--navy);color:#fff;overflow:hidden}
 h1{font-size:34px;line-height:1.25;margin:12px 0 14px;font-weight:700;letter-spacing:.01em}
 .hero p{margin:0 0 22px;opacity:.9;max-width:30em}
 .hero img{display:block;width:100%;max-width:300px;max-height:440px;object-fit:cover;object-position:top;margin:0 auto;border-radius:14px 14px 0 0}
+.bot3d{position:relative;max-width:340px;margin:0 auto;width:100%}.bot3d canvas{display:block;width:100%;aspect-ratio:4/5;cursor:grab;touch-action:pan-y}.bot3d .hint{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:12px;opacity:.55}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
 .tags span{font-size:13px;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:2px 12px}
 section{padding:44px 0;border-bottom:1px solid var(--line)}
@@ -43,7 +44,7 @@ figcaption{font-size:14px;color:var(--sub);line-height:1.6;margin-top:8px}figcap
 .note{font-size:14px;color:var(--sub)}
 .todo{background:#fff8e6;border:1px solid #f3d999;border-radius:10px;padding:12px 16px;font-size:15px}
 footer{padding:28px 0 44px;font-size:13px;color:var(--sub)}
-@media(min-width:700px){h1{font-size:44px}.hero{grid-template-columns:1.5fr 1fr;padding-top:56px}.hero img{max-width:none}.three{grid-template-columns:repeat(3,1fr)}.nums{grid-template-columns:repeat(4,1fr)}.layer{grid-template-columns:80px 1fr}.layer .no{font-size:46px}}
+@media(min-width:700px){h1{font-size:44px}.hero{grid-template-columns:1.5fr 1fr;padding-top:56px}.bot3d{max-width:none}.three{grid-template-columns:repeat(3,1fr)}.nums{grid-template-columns:repeat(4,1fr)}.layer{grid-template-columns:80px 1fr}.layer .no{font-size:46px}}
 </style>
 </head>
 <body>
@@ -54,14 +55,14 @@ footer{padding:28px 0 44px;font-size:13px;color:var(--sub)}
     <p>Adam 是一台听指令干活的移动操作机器人：自己走过去，从杂物里抓起目标，按规定路线带回来。关键步骤先问人，人点头才继续。</p>
     <div class="tags"><span>灵御 TA2 双臂机器人</span><span>π0.5 视觉-语言-动作模型</span><span>Intel B70 本地推理</span></div>
   </div>
-  <img src="media/ta2.jpg" alt="灵御 TA2 双臂移动机器人">
+  <div class="bot3d"><canvas id="bot" width="720" height="900" aria-label="TA2 机器人三维模型，可拖动旋转"></canvas><div class="hint">按机器人真实关节尺寸绘制 · 可拖动旋转</div></div>
 </div></header>
 
 <div class="wrap">
 
 <section>
   <div class="kicker">解决什么问题</div>
-  <h2>有些地方，人不该进去；有些操作，机器不该自己做主</h2>
+  <h2>危险区让机器人进，关键动作让人拍板</h2>
   <div class="three">
     <div><b>人不用进去</b><span>有污染、有危险的区域，由机器人进去取物，出来先洗消。</span></div>
     <div><b>东西抓得住</b><span>目标混在瓶瓶罐罐里，位置不固定，相机还没有深度信息。</span></div>
@@ -89,32 +90,32 @@ footer{padding:28px 0 44px;font-size:13px;color:var(--sub)}
 
 <section>
   <div class="kicker">怎么做到的</div>
-  <h2>四层，从下往上搭</h2>
+  <h2>分四层来讲</h2>
 
   <div class="layer"><div class="no">01</div><div>
-    <h3>工程层</h3><div class="q">让机器人走得到、抓得着</div>
+    <h3>工程层</h3><div class="q">先解决移动和抓取</div>
     <ul>
-      <li><b>上肢和底盘分开管。</b>手臂的伸、抓、抬、放交给 π0.5 模型；底盘按标好的点位走。两者在"桌前工作区"交接。</li>
-      <li><b>点位靠走一遍标出来。</b>遥操作沿地面记号走一圈，按键记录 6 个点位；一次回环的闭合误差 4.5 cm。</li>
-      <li><b>数据自己采。</b>VR 遥操作，第三版共 207 段示范，右手 95 段、左手 112 段。</li>
+      <li>我们把<b>上肢和底盘分开控制</b>：手臂的伸、抓、抬、放交给 π0.5 模型，底盘按标好的点位走，两者在桌前交接。</li>
+      <li>点位是遥操作沿地面记号走一圈、按键记下来的，一共 6 个。走完一圈回到原点，<b>误差 4.5 cm</b>。</li>
+      <li>训练数据全部是自己用 VR 遥操作采的。第三版用了 <b>207 段示范</b>，右手 95 段，左手 112 段。</li>
     </ul>
   </div></div>
 
   <div class="layer"><div class="no">02</div><div>
-    <h3>软件层</h3><div class="q">让人指挥得动、看得明白</div>
+    <h3>软件层</h3><div class="q">人怎么指挥它，怎么看进度</div>
     <ul>
-      <li><b>任务编排。</b>一趟取物拆成 20 步，记住做到哪一步；没夹住会重抓，断线会等重连，可以从任意一步接着走。</li>
-      <li><b>语音助手 Adam。</b>叫它名字，说"取沙包"。会动的指令先复述，"停"立即生效。</li>
-      <li><b>两种模式。</b>操作票模式：进红区、抓取、返回、洗消、放置前逐一确认，30 秒没人确认就自动返回。展示模式：一口气走完。</li>
+      <li>一趟取物拆成 <b>20 步</b>，程序记着做到了哪一步。没夹住会重抓，断线会等重连，也可以从中间某一步接着走。</li>
+      <li>语音助手叫 <b>Adam</b>。喊它名字，说"取沙包"就行。要让机器人动的指令，它会先复述一遍；说"停"则马上停。</li>
+      <li><b>操作票模式</b>下，进红区、抓取、返回、洗消、放置之前都要人确认，30 秒没人答就自己退回起点。<b>展示模式</b>则一口气走完。</li>
     </ul>
   </div></div>
 
   <div class="layer"><div class="no">03</div><div>
-    <h3>科学层</h3><div class="q">数字说话，说不清的就做实验</div>
+    <h3>科学层</h3><div class="q">测过的数字，和还没验证的假设</div>
     <ul>
-      <li><b>本地推理提速近一半。</b>同一模型、同一输入，在 Intel B70 上单次推理中位数从 187 ms 降到 98 ms；动作输出与优化前相差不到 0.06°。</li>
-      <li><b>查出并修掉一个数据问题。</b>录右手时，闲着的左臂记录的指令与真实位置相差约 0.8 弧度，模型学到后表现为"左臂下垂"。修正数据后重新训练。</li>
-      <li><b>待验证的假设。</b>底盘落位和手臂起始姿态对齐，能让抓取更稳。需要有无对齐的对照实验来支持。</li>
+      <li>同一个模型、同一批输入，在 Intel B70 上单次推理的中位数<b>从 187 ms 降到 98 ms</b>，输出的关节角和优化前相差不到 0.06°。</li>
+      <li>真机上出现过"右手抓、左臂往下掉"。回数据里查，录右手时闲着的左臂记下的指令和它的真实位置<b>差了约 0.8 弧度</b>，模型把这个也学了。数据改正后重新训练。</li>
+      <li>还没验证的一条：底盘停的位置和手臂起始姿态对齐之后，抓取是不是更稳。这要做有对齐、无对齐的对照实验才能下结论。</li>
     </ul>
     <div class="nums">
       <div class="num"><b>187 → 98 ms</b><span>B70 单次推理中位数</span></div>
@@ -125,10 +126,10 @@ footer{padding:28px 0 44px;font-size:13px;color:var(--sub)}
   </div></div>
 
   <div class="layer"><div class="no">04</div><div>
-    <h3>应用层</h3><div class="q">从赛场走向工业现场</div>
+    <h3>应用层</h3><div class="q">这套做法还能用在哪</div>
     <ul>
-      <li><b>操作票。</b>电力等行业的现场作业按"工作票、操作票"逐项执行、逐项确认。我们的"步骤—前置条件—动作—记录"和它是同一种结构。</li>
-      <li><b>巡检与取放。</b>同一套框架可以换成"到点位看一眼""取回样品"这类任务。</li>
+      <li>电力等行业的现场作业要开<b>工作票、操作票</b>，一项一项执行，一项一项确认。我们也是按步骤、前置条件、动作、记录来跑的，逻辑一致。</li>
+      <li>把"取沙包"换成"到某个点位看一眼""取回一份样品"，同一套框架可以做<b>巡检和取放</b>。</li>
     </ul>
     <p class="note" style="margin-top:10px">这一层是设想，目前只在赛场任务上验证过。</p>
   </div></div>
@@ -148,5 +149,49 @@ footer{padding:28px 0 44px;font-size:13px;color:var(--sub)}
   Adam2.0 队（6 人）· 怀客松 2026 · 北京怀柔科学城<br>
   基础模型：π0.5（Physical Intelligence 开源）　机器人：灵御 TA2
 </div></footer>
+<script>
+// TA2 drawn from its URDF kinematic chain (joint origins and axes). No mesh files; link shapes are simplified.
+const TA2={"lift": {"xyz": [-0.028762, 0.0, 1.165], "rpy": [0.0, 0.0, -1.5707963267948966], "axis": [0.0, 0.0, -1.0]}, "torso": {"xyz": [0.0, 0.0768, 0.151], "rpy": [0.0, 0.0, 0.0], "axis": [0, 0, 0]}, "eye": {"xyz": [0.0, 0.105797711221034, 0.192545691255924], "rpy": [-2.0245819323134224, 0.0, 0.0], "axis": [0.0, 0.0, 0.0]}, "L": [{"xyz": [-0.1005, 0.0002, 0.0], "rpy": [0.0, 1.5707963267948966, 0.0], "axis": [0.0, 0.0, 1.0]}, {"xyz": [0.0, 0.0, -0.1195], "rpy": [1.5707963267948966, -1.5707963267948966, 3.141592653589793], "axis": [0.0, 0.0, -1.0]}, {"xyz": [-0.134, 0.0, 0.0], "rpy": [1.5707963267948966, 0.0, -1.5707963267948966], "axis": [0.0, 0.0, -1.0]}, {"xyz": [0.0, 0.03, 0.14], "rpy": [0.0, 1.5707963267948966, 0.0], "axis": [0.0, 0.0, -1.0]}, {"xyz": [-0.1135, -0.03, 0.0], "rpy": [-1.5707963267948966, 0.0, -1.5707963267948966], "axis": [0.0, 0.0, 1.0]}, {"xyz": [0.0, 0.0, -0.162], "rpy": [3.141592653589793, -1.5707963267948966, 0.0], "axis": [0.0, 0.0, -1.0]}, {"xyz": [0.0, 0.021, 0.0], "rpy": [-1.5707963267948966, 3.141592653589793, 0.0], "axis": [0.0, 0.0, -1.0]}, {"xyz": [0.0, 0.0, -0.021], "rpy": [0.0, 0.0, 0.0], "axis": [0, 0, 0]}], "R": [{"xyz": [0.1005, 0.0002, 0.0], "rpy": [0.0, -1.5707963267948966, 0.0], "axis": [0.0, 0.0, 1.0]}, {"xyz": [0.0, 0.0, -0.1195], "rpy": [-1.5707963267948966, 1.5707963267948966, 0.0], "axis": [0.0, 0.0, -1.0]}, {"xyz": [0.134, 0.0, 0.0], "rpy": [-1.5707963267948966, 0.0, 1.5707963267948966], "axis": [0.0, 0.0, 1.0]}, {"xyz": [0.0, -0.03, -0.14], "rpy": [3.141592653589793, 1.5707963267948966, 0.0], "axis": [0.0, 0.0, -1.0]}, {"xyz": [0.1135, -0.03, 0.0], "rpy": [0.0, -1.5707963267948966, 0.0], "axis": [0.0, 0.0, 1.0]}, {"xyz": [0.0, 0.0, -0.162], "rpy": [-1.5707963267948966, 1.5707963267948966, 0.0], "axis": [0.0, 0.0, 1.0]}, {"xyz": [0.0, -0.021, 0.0], "rpy": [-1.5707963267948966, 0.0, 0.0], "axis": [0.0, 0.0, 1.0]}, {"xyz": [0.0, 0.0, 0.021], "rpy": [3.141592653589793, 0.0, 0.0], "axis": [0, 0, 0]}], "wheels": [[0.14484, -0.25087, 0.0], [0.14484, 0.25087, 0.0], [-0.35666, 0.0, 0.0]]};
+const POSES=[ // [left arm 7 joints, right arm 7 joints, right gripper open 0..1, seconds]
+ [[-0.04,1.54,-0.02,0.35,0.10,0.17,-0.06],[0.0,-1.48,0.23,-0.37,-0.01,-0.13,0.0],1,2.2],
+ [[0.75,1.11,-0.7,1.15,1.27,-0.35,0.66],[-0.16,-0.82,0.3,-1.6,-0.74,-0.49,-0.52],1,2.2],
+ [[0.75,1.11,-0.7,1.15,1.27,-0.35,0.66],[-0.45,-0.95,0.35,-1.05,-0.6,-0.3,-0.5],1,1.6],
+ [[0.75,1.11,-0.7,1.15,1.27,-0.35,0.66],[-0.45,-0.95,0.35,-1.05,-0.6,-0.3,-0.5],0,1.0],
+ [[0.75,1.11,-0.7,1.15,1.27,-0.35,0.66],[-0.16,-0.82,0.3,-1.6,-0.74,-0.49,-0.52],0,2.6]];
+const mm=(A,B)=>{const C=[];for(let i=0;i<4;i++){C.push([]);for(let j=0;j<4;j++){let v=0;for(let k=0;k<4;k++)v+=A[i][k]*B[k][j];C[i].push(v)}}return C};
+function rpy(r,p,y){const cx=Math.cos(r),sx=Math.sin(r),cy=Math.cos(p),sy=Math.sin(p),cz=Math.cos(y),sz=Math.sin(y);return [[cz*cy,cz*sy*sx-sz*cx,cz*sy*cx+sz*sx],[sz*cy,sz*sy*sx+cz*cx,sz*sy*cx-cz*sx],[-sy,cy*sx,cy*cx]]}
+function rax(a,q){const n=Math.hypot(a[0],a[1],a[2])||1,x=a[0]/n,y=a[1]/n,z=a[2]/n,c=Math.cos(q),s=Math.sin(q),t=1-c;return [[t*x*x+c,t*x*y-s*z,t*x*z+s*y],[t*x*y+s*z,t*y*y+c,t*y*z-s*x],[t*x*z-s*y,t*y*z+s*x,t*z*z+c]]}
+function T(j,q,prism){const R=rpy(...j.rpy);let M=[[...R[0],j.xyz[0]],[...R[1],j.xyz[1]],[...R[2],j.xyz[2]],[0,0,0,1]];if(j.axis&&q!==undefined){let Q;if(prism)Q=[[1,0,0,j.axis[0]*q],[0,1,0,j.axis[1]*q],[0,0,1,j.axis[2]*q],[0,0,0,1]];else{const r=rax(j.axis,q);Q=[[...r[0],0],[...r[1],0],[...r[2],0],[0,0,0,1]]}M=mm(M,Q)}return M}
+const P=M=>[M[0][3],M[1][3],M[2][3]];
+function fk(Q){const B=mm(T(TA2.lift,0.30,true),T(TA2.torso));const o={body:P(B),head:P(mm(B,T(TA2.eye)))};for(const s of ['L','R']){let M=B;const pts=[];TA2[s].forEach((j,i)=>{M=mm(M,T(j,i<7?Q[s][i]:0));pts.push(P(M))});o[s]=pts;o[s+'dir']=[M[0][2],M[1][2],M[2][2]];o[s+'side']=[M[0][0],M[1][0],M[2][0]]}return o}
+(function(){const c=document.getElementById('bot');if(!c||!c.getContext)return;const g=c.getContext('2d'),W=c.width,H=c.height;let az0=-0.6,drag=null,t0=performance.now();
+ c.addEventListener('pointerdown',e=>{drag={x:e.clientX,a:az0};c.setPointerCapture(e.pointerId);c.style.cursor='grabbing'});
+ c.addEventListener('pointermove',e=>{if(drag)az0=drag.a+(e.clientX-drag.x)*0.012});
+ c.addEventListener('pointerup',()=>{drag=null;c.style.cursor='grab'});
+ const total=POSES.reduce((a,p)=>a+p[3],0),ease=x=>x*x*(3-2*x);
+ function pose(t){t=t%total;for(let i=0;i<POSES.length;i++){const a=POSES[i],b=POSES[(i+1)%POSES.length];if(t<a[3]){const k=ease(t/a[3]),L=a[0].map((v,j)=>v+(b[0][j]-v)*k),R=a[1].map((v,j)=>v+(b[1][j]-v)*k);return {Q:{L,R},grip:a[2]+(b[2]-a[2])*k}}t-=a[3]}}
+ function draw(now){const tt=(now-t0)/1000,ps=pose(tt),k=fk(ps.Q);g.clearRect(0,0,W,H);
+  const az=az0+(drag?0:0.18*Math.sin(tt/3)),el=0.3,sc=470;
+  const pr=p=>{const rx=-Math.sin(az)*p[0]+Math.cos(az)*p[1],d=Math.cos(az)*p[0]+Math.sin(az)*p[1];return [W/2-rx*sc,H-110-(p[2]*Math.cos(el)-d*Math.sin(el))*sc,d]};
+  const line=(a,b,w,cl)=>{const A=pr(a),B=pr(b);g.strokeStyle=cl;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke()};
+  const dot=(a,r,cl)=>{const A=pr(a);g.fillStyle=cl;g.beginPath();g.arc(A[0],A[1],r,0,7);g.fill()};
+  const sh=pr([-0.08,0,0]);g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(sh[0],sh[1]+8,190,52,0,0,7);g.fill();
+  const w=TA2.wheels.map(p=>[p[0],p[1],0.07]);g.fillStyle='#1b2029';g.strokeStyle='#1b2029';g.lineJoin='round';g.lineWidth=52;g.beginPath();w.forEach((p,i)=>{const A=pr(p);i?g.lineTo(A[0],A[1]):g.moveTo(A[0],A[1])});g.closePath();g.stroke();g.fill();
+  w.forEach(p=>{dot(p,25,'#8d97a8');dot(p,11,'#1b2029')});
+  line([-0.03,0,0.12],[-0.03,0,1.5],44,'#9aa4b3');line([-0.03,0,0.12],[-0.03,0,1.5],34,'#c5cdd9');
+  const order=pr(k.L[3])[2]<pr(k.R[3])[2]?['L','R']:['R','L'];
+  const arm=s=>{const p=[k.body].concat(k[s]);for(let i=1;i<p.length-1;i++)line(p[i],p[i+1],i<4?33:26,'#262b35');for(let i=1;i<p.length-1;i++)dot(p[i],i<4?19:14,'#414957');
+   const e=k[s][7],d=k[s+'dir'],sd=k[s+'side'],sg=s==='L'?-1:1,op=0.018+0.032*(s==='R'?ps.grip:1);
+   for(const m of [-1,1]){const a0=[e[0]+sd[0]*op*m,e[1]+sd[1]*op*m,e[2]+sd[2]*op*m],a1=[a0[0]+d[0]*0.09*sg,a0[1]+d[1]*0.09*sg,a0[2]+d[2]*0.09*sg];line(a0,a1,10,'#0d1016')}
+   dot(e,12,'#4ade80');
+   if(s==='R'&&ps.grip<0.5){const b=[e[0]+d[0]*0.07*sg,e[1]+d[1]*0.07*sg,e[2]+d[2]*0.07*sg],B=pr(b);g.fillStyle='#d32f2f';g.beginPath();g.roundRect(B[0]-17,B[1]-15,34,30,7);g.fill()}};
+  arm(order[0]);
+  line(k.L[0],k.R[0],70,'#262b35');line([k.body[0]+0.02,0,k.body[2]-0.05],[k.body[0]+0.02,0,k.body[2]+0.1],64,'#303745');
+  const h=pr([k.head[0]+0.02,0,k.head[2]+0.03]);g.fillStyle='#e6ecf5';g.beginPath();g.roundRect(h[0]-86,h[1]-48,172,92,28);g.fill();g.fillStyle='#0b1626';g.beginPath();g.roundRect(h[0]-70,h[1]-35,140,66,22);g.fill();
+  const blink=(now%3600)<140,eh=blink?4:26;g.fillStyle='#4ade80';for(const dx of [-28,28]){g.beginPath();g.roundRect(h[0]+dx-9,h[1]-2-eh/2,18,eh,9);g.fill()}
+  g.beginPath();g.roundRect(h[0]-11,h[1]+17,22,5,2);g.fill();
+  arm(order[1]);requestAnimationFrame(draw)}
+ requestAnimationFrame(draw)})();
+</script>
 </body>
 </html>
