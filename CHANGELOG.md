@@ -1,5 +1,9 @@
 # Versions
 
+## v0.3.1 — 2026-11-15 night
+
+- `adam hand` / hand `auto` for `adam pose|run`: choose the grasping hand from the sandbag position in the head camera (`src/workspace/pick_hand.py`, split u = 0.51 from 154 episodes: right 98.8 %, left 100 % on frame 0). Not yet tested on the robot; not used by the full mission (the sandbag is not visible from P0).
+
 ## v0.3.0 — 2026-11-15 evening (handover for agent adaptation)
 
 Models: v1 (`adam_v1b_14508`, right hand, default on B70), v2 (`adam_v2_5999`, hand-specific prompts). v3 data: 154 episodes (right 80, left 74), training pending.

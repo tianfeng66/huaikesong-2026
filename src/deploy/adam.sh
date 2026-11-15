@@ -18,7 +18,12 @@ export OPENPI_DIR=/root/adam-data/client OUTPUTS=$D/outputs NAME=adam-client ZEN
 PROMPT="Pick up the red sandbag."   # v1 model; v2 models use the hand-specific prompts below
 hand_prompt() { case "$1" in left) echo "Pick up the red sandbag with the left hand." ;; right) echo "Pick up the red sandbag with the right hand." ;; *) echo "$PROMPT" ;; esac; }
 start_file() { case "$1" in left) echo /outputs/ds/v2_start_left.npz ;; right) echo /outputs/ds/v2_start_right.npz ;; *) echo /outputs/ds/ep154.npz ;; esac; }
+# hand "auto": look where the sandbag is (head camera) and choose; the choice is kept 3 minutes so pose and run agree.
+resolve_hand() { [ "$1" = auto ] || { echo "$1"; return; }
+  f=$D/outputs/hand.txt; [ -n "$(find $f -mmin -3 2>/dev/null)" ] && { cat $f; return; }
+  h=$(bash $C exec python /outputs/ws/pick_hand.py 2>/dev/null | awk '/^HAND /{print $2}'); h=${h:-right}; echo $h > $f; echo $h; }
 case "${1:-}" in
+  hand)   rm -f $D/outputs/hand.txt; bash $C exec python /outputs/ws/pick_hand.py ;;
   start)  ss -ltn | grep -q ":8000 " || { echo "model server is NOT listening on 8000 - tell Claude"; exit 1; }
           bash $C start; sleep 5; docker exec -d $NAME /usr/local/bin/openpi-client-entrypoint.sh python /outputs/nav/odom_daemon.py; bash $C status ;;
   status) bash $C status; ss -ltn | grep -q ":8000 " && echo "model server: OK (port 8000)" || echo "model server: DOWN" ;;
@@ -43,9 +48,11 @@ case "${1:-}" in
           esac ;;
   watch)  bash $C exec python /outputs/ws/enter_workspace.py --mode watch --seconds "${2:-30}" ;;
   replay) bash $C exec python /outputs/ws/ep_tool.py replay /outputs/ds/ep154.npz --speed 0.5 --ramp-s 10 ${ADAM_YES:+--yes} ;;
-  pose)   [ "${2:-}" = zero ] && { bash $C exec python examples/teleavatar_v2/zero.py; exit; }   # official zero.py pose
+  pose)   set -- "$1" "$(resolve_hand "${2:-v1}")"; echo "hand: $2"
+          [ "${2:-}" = zero ] && { bash $C exec python examples/teleavatar_v2/zero.py; exit; }   # official zero.py pose
           bash $C exec python /outputs/ws/safe_pose.py "$(start_file "${2:-v1}")" --ramp-s 10 ${ADAM_YES:+--yes} ;;
-  run)    S=${2:-15}; case "${3:-v1}" in left) echo right ;; *) echo left ;; esac > $D/outputs/hold_arm.txt   # the arm that does not grasp keeps its pose
+  run)    set -- "$1" "${2:-15}" "$(resolve_hand "${3:-v1}")"; echo "hand: $3"
+          S=$2; case "${3:-v1}" in left) echo right ;; *) echo left ;; esac > $D/outputs/hold_arm.txt   # the arm that does not grasp keeps its pose
           docker exec -d $NAME /usr/local/bin/openpi-client-entrypoint.sh python /outputs/ws/guard.py $((S+25))
           bash $C exec python examples/teleavatar_v2/main.py --remote-host 127.0.0.1 --remote-port 8000 \
             --rtc --enable-chassis --chassis-max-vx 0.01 --chassis-max-vy 0.01 --chassis-max-wz 0.01 \
