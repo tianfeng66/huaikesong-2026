@@ -46,7 +46,7 @@ WPFILE = NAVDIR + "/nav/waypoints.json"
 
 
 MARKS = NAVDIR + "/nav_marks.json"
-VR_SEQ = ["P5", "P4", "P3", "P5", "P2", "P1", "P0", "P5"]
+VR_SEQ = ["P5", "P0", "P1", "P2", "P3", "P4", "P5"]   # origin on the yellow mark, then the captain's workflow order, closing back on yellow
 
 
 def calib_load():

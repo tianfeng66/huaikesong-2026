@@ -49,7 +49,7 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="card" id="calibcard"><h2>标定任务（不用尺子）<span class="mut" id="calibsum" style="font-weight:400"></span></h2>
 <p class="mut" style="margin-top:0">做法：人把车停到地上的记号上，点「记录」，程序自动抄下此刻轮子计步的读数。靠「回到黄区读数是否回零」来判断这次标定可不可信。</p>
 <div class="steps">
-<div class="step" style="background:#f0f9ff"><div class="n">X</div><div class="d"><b>戴着头显标定：用手柄的 X 键记录（推荐，一个人就能做）</b><span class="mut">先点「开始」。然后把车开到黄区记号摆正，按一下 X（这就是原点）。之后按顺序开到 P4 → P3 → 黄区 → P2 → P1 → P0 → 黄区，每到一处停稳 3 秒按一下 X。按错了按 Y 撤销上一个。做完点「结束并收下」。标定时不要开着采集平台的录制。</span><div id="vrstat" style="margin-top:4px;font-weight:600"></div></div><button class="pri" onclick="calib('vr_start',{})">开始</button><button onclick="calib('vr_stop',{})">结束并收下</button></div>
+<div class="step" style="background:#f0f9ff"><div class="n">X</div><div class="d"><b>戴着头显标定：用手柄的 X 键记录（推荐，一个人就能做）</b><span class="mut">先点「开始」（电脑会开始语音提示，音量开大）。把车开到黄区记号摆正，按一下 X，这就是原点。之后按工作流程的顺序开：P0 起点 → P1 抬手极限位 → P2 绿区工作位 → P3 红区工作位 → P4 红区远位 → 回到黄区，每到一处停稳 3 秒按一下 X，共 7 次。每按一次电脑会报「已记录哪个点、下一个去哪」。按错了按 Y 撤销。走完后会自动收下并报结论。标定时不要开采集平台的录制。</span><div id="vrstat" style="margin-top:4px;font-weight:600"></div></div><label class="mut"><input type="checkbox" id="voiceon" checked style="min-height:auto"> 语音</label><button class="pri" onclick="VS={n:-1,msg:'',done:false};say('手柄标定开始');calib('vr_start',{})">开始</button><button onclick="calib('vr_stop',{})">结束并收下</button></div>
 <div class="step"><div class="n">1</div><div class="d"><b>定原点</b><span class="mut">VR 手柄把车开到黄区黄胶带记号上，面朝墙摆正，然后点右边。</span></div><label class="mut"><input type="checkbox" id="ck_origin" onchange="calib('check',{id:'origin',done:this.checked})" style="min-height:auto"> 已摆正</label><button onclick="run('navreset','P5')">定原点</button></div>
 <div class="step"><div class="n">2</div><div class="d"><b>依次开到记号，停稳 3 秒，点对应的「记录」</b><span class="mut">建议顺序：P4 → P3 → 黄区 → P2 → P1 → P0 → 黄区。车在动时不让记录。</span></div></div>
 <div class="row" style="padding-left:36px"><button onclick="calib('record',{wp:'P4'})">记录 P4 红区远位</button><button onclick="calib('record',{wp:'P3'})">记录 P3 红区工作位</button><button onclick="calib('record',{wp:'P5'})">记录 P5 回到黄区</button><button onclick="calib('record',{wp:'P2'})">记录 P2 绿区工作位</button><button onclick="calib('record',{wp:'P1'})">记录 P1 抬手极限位</button><button onclick="calib('record',{wp:'P0'})">记录 P0 起点</button><button onclick="calib('undo',{})">撤销上一条</button></div>
@@ -124,8 +124,20 @@ function mapFull(){const c=$('mapcard');if(document.fullscreenElement)document.e
 function drawMission(m){if(!m||!m.steps)return;$('mission').innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px">'+m.steps.map(s=>{const cur=m.current==s.n,done=m.current>s.n||(m.status=='完成');const bg=cur?(m.status=='失败'?'#fee2e2':'#ffedd5'):(done?'#dcfce7':'#fff');return `<span style="border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:${bg};color:#111;font-size:14px">${s.n}. ${s.title}${s.moves?' <b style="color:#9a3412">动</b>':''}</span>`}).join('')+'</div><p class="mut" style="margin:8px 0 0">状态：'+m.status+(m.note?'，'+esc(m.note):'')+'（'+m.at+'）。带「动」字的步骤会让机器人运动。</p>'}
 
 const EYE=[['go_p4','P5→P4'],['go_p3','P4→P3'],['back_p5','回到 P5'],['go_p1','到 P1'],['go_p2','到 P2']],EYEOPT=['未测','压在记号上','差一个拳头（约 10 cm）','差一个脚掌（约 25 cm）','差更多'];
+
+const WPN={P5:'黄区记号',P0:'P0 起点',P1:'P1 抬手极限位',P2:'P2 绿区工作位',P3:'P3 红区工作位',P4:'P4 红区远位'};let VS={n:-1,msg:'',done:true};
+function say(t){try{if(!$('voiceon')||!$('voiceon').checked||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+function voiceCalib(V){if(!V||!V.active||VS.done)return;const n=V.marks.length;
+ if(V.msg&&V.msg!==VS.msg&&V.msg.indexOf('没有记录')>=0){VS.msg=V.msg;say(V.msg.indexOf('还在动')>=0?'车还在动，这次没有记录。请停稳三秒再按 X。':'顺序已经走完，这次没有记录。')}
+ if(n===VS.n)return;const back=n<VS.n;VS.n=n;VS.msg=V.msg||'';
+ if(n===0){say('请把车开到黄区记号，面朝墙摆正，停稳后按 X。');return}
+ if(back){say('已撤销。下一个，'+WPN[V.next]+'。');return}
+ const last=V.marks[n-1];
+ if(V.next){say((n===1?'原点已记录。':'已记录 '+WPN[last.wp]+'。')+'下一个，开到 '+WPN[V.next]+'，停稳三秒后按 X。')}
+ else{const cl=Math.hypot(last.right_cm,last.forward_cm),ok=cl<=10&&Math.abs(last.heading_deg)<=5;VS.done=true;
+  say('全部记录完成。回到黄区时偏差 '+cl.toFixed(0)+' 厘米，车头偏 '+Math.abs(last.heading_deg).toFixed(0)+' 度。'+(ok?'这次标定可信。请在电脑上点，用这次的结果更新点位。':(cl<=20?'勉强可用，建议再走一遍。':'不可信，请回黄区重新开始。')));calib('vr_stop',{})}}
 async function calib(action,extra){const {status,j}=await api('/api/calib',Object.assign({action},extra||{}));if(status!=200)toast(j.msg||'失败');tick()}
-function drawCalib(c,wps){if(!c)return;const V=c.vr;$('vrstat').innerHTML=V?(V.active?`<span class="warn">手柄标定进行中</span>：已记 ${V.marks.length} 个（${V.marks.map(m=>m.wp).join(' → ')||'还没按 X'}），下一个按 X 记为 <span style="color:#1d4ed8">${V.next||'（已走完）'}</span>。${esc(V.msg||'')}`:`上次手柄标定记了 ${V.marks.length} 个点。`):'';const R=(c.records||[]).concat(V&&V.active?V.marks.slice(1):[]);$('ck_origin').checked=!!(c.checks||{}).origin;
+function drawCalib(c,wps){if(!c)return;const V=c.vr;voiceCalib(V);$('vrstat').innerHTML=V?(V.active?`<span class="warn">手柄标定进行中</span>：已记 ${V.marks.length} 个（${V.marks.map(m=>m.wp).join(' → ')||'还没按 X'}），下一个按 X 记为 <span style="color:#1d4ed8">${V.next||'（已走完）'}</span>。${esc(V.msg||'')}`:`上次手柄标定记了 ${V.marks.length} 个点。`):'';const R=(c.records||[]).concat(V&&V.active?V.marks.slice(1):[]);$('ck_origin').checked=!!(c.checks||{}).origin;
  let h='<tr><th>时间</th><th>记录为</th><th>读数：右 / 前（厘米）</th><th>车头偏</th><th>和现有点位相差</th><th>谁</th></tr>';
  for(const r of R){const w=wps[r.wp]||{};const d=Math.hypot(r.right_cm-(w.right_cm||0),r.forward_cm-(w.forward_cm||0));h+=`<tr><td>${r.t}</td><td><b>${r.wp}</b></td><td>${r.right_cm} / ${r.forward_cm}</td><td>${r.heading_deg}°</td><td>${d.toFixed(0)} cm</td><td>${esc(r.who)}</td></tr>`}
  $('calibtab').innerHTML=R.length?h:'';
