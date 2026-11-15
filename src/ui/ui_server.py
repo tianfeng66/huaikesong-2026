@@ -9,6 +9,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KEY = open(os.path.join(HERE, "ui.key")).read().strip()
 ADAM = "/root/adam-data/deploy/adam.sh"
 TRIALS = os.path.join(HERE, "trials.jsonl")
+NAVDIR = "/root/adam-data/deploy/outputs"
+
+
+def jread(path):
+    try:
+        return json.load(open(path, encoding="utf-8"))
+    except Exception:
+        return None
 CMDS = {  # name -> (argv builder, moves robot?, label)
     "status": (lambda a: [ADAM, "status"], False, "查看状态"),
     "start": (lambda a: [ADAM, "start"], False, "启动客户端"),
@@ -116,13 +124,17 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, open(os.path.join(HERE, "index.html"), "rb").read(), "text/html; charset=utf-8")
         if not self.authed():
             return self.send(401, {"error": "口令不对"})
+        if self.path.startswith("/api/map"):
+            return self.send(200, jread(NAVDIR + "/nav/waypoints.json") or {})
+        if self.path.startswith("/api/pose"):
+            return self.send(200, {"pose": jread(NAVDIR + "/nav_pose.json"), "now": time.time()})
         if self.path.startswith("/api/state"):
             with lock:
                 j = {"name": job["name"], "label": job["label"], "who": job["who"], "sec": int(time.time() - job["since"]) if job["since"] else 0}
             trials = []
             if os.path.exists(TRIALS):
                 trials = [json.loads(l) for l in open(TRIALS, encoding="utf-8").read().splitlines()[-30:] if l.strip()]
-            return self.send(200, {"job": j, "log": list(logbuf)[-120:], "history": list(history), "quick": quick(), "trials": trials,
+            return self.send(200, {"job": j, "log": list(logbuf)[-120:], "history": list(history), "quick": quick(), "trials": trials, "pose": jread(NAVDIR + "/nav_pose.json"), "now": time.time(),
                                    "cmds": {k: {"label": v[2], "moves": v[1]} for k, v in CMDS.items()}})
         self.send(404, {"error": "not found"})
 

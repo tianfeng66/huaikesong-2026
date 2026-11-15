@@ -15,7 +15,7 @@ export OPENPI_DIR=/root/adam-data/client OUTPUTS=$D/outputs NAME=adam-client ZEN
 PROMPT="Pick up the red sandbag."
 case "${1:-}" in
   start)  ss -ltn | grep -q ":8000 " || { echo "model server is NOT listening on 8000 - tell Claude"; exit 1; }
-          bash $C start; sleep 5; bash $C status ;;
+          bash $C start; sleep 5; docker exec -d $NAME /usr/local/bin/openpi-client-entrypoint.sh python /outputs/nav/odom_daemon.py; bash $C status ;;
   status) bash $C status; ss -ltn | grep -q ":8000 " && echo "model server: OK (port 8000)" || echo "model server: DOWN" ;;
   check)  echo "== joint state rate (expect ~100 Hz)"; timeout 6 bash $C exec ros2 topic hz /left_arm/joint_states 2>&1 | grep -m2 "average rate"; true
           for a in left_arm right_arm; do echo "== /$a/joint_states publishers (expect 1)"; bash $C exec ros2 topic info /$a/joint_states 2>&1 | grep -i "publisher count"; done
@@ -23,6 +23,7 @@ case "${1:-}" in
   stop)   bash $C stop ;;
   halt)   bash $C exec pkill -INT -f "examples/teleavatar_v2/main.py|ep_tool.py|enter_workspace.py|nav/goto.py" || true ;;
   nav)    case "${2:-}" in
+            odom)  docker exec -d $NAME /usr/local/bin/openpi-client-entrypoint.sh python /outputs/nav/odom_daemon.py; echo "odometry daemon started" ;;
             where) bash $C exec python /outputs/nav/goto.py --where ;;
             reset) bash $C exec python /outputs/nav/goto.py --reset "${3:?waypoint}" ;;
             plan)  bash $C exec python /outputs/nav/goto.py --to "${3:?waypoint}" ;;

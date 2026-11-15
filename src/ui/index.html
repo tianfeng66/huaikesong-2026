@@ -41,6 +41,9 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="step"><div class="n">5</div><div class="d"><b>看沙包（只看不动）</b><span class="mut">日志里出现 on target 表示沙包在工作区。需要视频推流到 B70。</span></div><select id="wsec"><option value="20">20 秒</option><option value="60">60 秒</option></select><button onclick="run('watch',wsec.value)">开始看</button></div>
 <div class="step"><div class="n">6</div><div class="d"><b>模型抓取（VLA）</b><span class="mut">指令：Pick up the red sandbag. 到时间自动停。</span></div><select id="rsec"><option value="15">15 秒</option><option value="30">30 秒</option><option value="45">45 秒</option></select><button class="move" onclick="move('run',rsec.value)">开始抓</button></div>
 </div></div>
+<div class="card"><h2>实时地图 <span class="mut" id="mapinfo"></span></h2>
+<svg id="map" viewBox="0 0 760 420" style="width:100%;height:auto;background:#fafafa;border:1px solid var(--line);border-radius:8px"></svg>
+<p class="mut">位置由轮子计步算出，原点是黄区停车记号。灰色虚线是走过的轨迹。区域和桌子的位置是按照片估的示意，点位坐标是今早三次走位的实测平均。<b>核对方法：</b>机器人停在某个地面记号上时，看图上的圆点是否落在对应点位上，旁边会显示相差多少厘米。</p></div>
 <div class="card"><h2>底盘定点行驶 <span class="mut">原点 = 黄区停车记号；全程面朝墙，只平移</span></h2>
 <div class="row"><select id="nwp"><option value="P5">P5 黄区</option><option value="P0">P0 绿区远位</option><option value="P2">P2 绿区工作位</option><option value="P4">P4 红区远位</option><option value="P3">P3 红区工作位</option></select>
 <button onclick="run('navwhere')">现在在哪</button><button onclick="run('navplan',nwp.value)">预览路线（不动）</button><button class="move" onclick="move('navgo',nwp.value)">开过去</button>
@@ -62,16 +65,31 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 let KEY=sessionStorage.getItem('k')||'',WHO=sessionStorage.getItem('w')||'';const $=id=>document.getElementById(id);
 async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'X-Key':KEY,'Content-Type':'application/json'},body:body?JSON.stringify(Object.assign({who:WHO},body)):undefined});const j=await r.json().catch(()=>({}));if(r.status==401)throw new Error('auth');return {status:r.status,j}}
 async function enter(){KEY=$('key').value.trim();WHO=$('who').value;try{await api('/api/state');sessionStorage.setItem('k',KEY);sessionStorage.setItem('w',WHO);show()}catch(e){$('gerr').textContent='口令不对'}}
-function show(){$('gate').hidden=true;$('app').hidden=false;tick();setInterval(tick,1500)}
+function show(){$('gate').hidden=true;$('app').hidden=false;loadMap();tick();setInterval(tick,1000)}
 async function tick(){try{const {j}=await api('/api/state');const q=j.quick;
  set('s_server',q.server,'运行中','没有运行');set('s_client',q.client,'已连接','未启动');set('s_video',q.video,'在接收','未运行',true);
  const busy=!!j.job.name;$('s_job').textContent=busy?`${j.job.label}（${j.job.who}，${j.job.sec} 秒）`:'空闲';$('s_job').className=busy?'warn':'ok';$('busy').textContent=busy?'执行中…':'';
  document.querySelectorAll('.steps button,.row button.move').forEach(b=>b.disabled=busy);
  const L=$('log'),atEnd=L.scrollTop+L.clientHeight>=L.scrollHeight-30;L.textContent=j.log.join('\n');if(atEnd)L.scrollTop=L.scrollHeight;
- const T=j.trials||[];$('ttab').innerHTML='<tr><th>时间</th><th>谁</th><th>位置</th><th>朝沙包</th><th>合爪</th><th>抓起</th><th>动作</th><th>备注</th></tr>'+T.slice().reverse().map(t=>`<tr><td>${t.t}</td><td>${t.who}</td><td>${t.pos}</td><td>${t.reach}</td><td>${t.close}</td><td>${t.lift}</td><td>${t.smooth}</td><td>${esc(t.note)}</td></tr>`).join('');
+ drawMap(j.pose,j.now);const T=j.trials||[];$('ttab').innerHTML='<tr><th>时间</th><th>谁</th><th>位置</th><th>朝沙包</th><th>合爪</th><th>抓起</th><th>动作</th><th>备注</th></tr>'+T.slice().reverse().map(t=>`<tr><td>${t.t}</td><td>${t.who}</td><td>${t.pos}</td><td>${t.reach}</td><td>${t.close}</td><td>${t.lift}</td><td>${t.smooth}</td><td>${esc(t.note)}</td></tr>`).join('');
  const ok=T.filter(t=>t.lift=='是').length;$('tsum').textContent=T.length?`已记 ${T.length} 次，抓起 ${ok} 次`:'还没有记录';}catch(e){if(e.message=='auth'){$('app').hidden=true;$('gate').hidden=false}else{$('busy').textContent='连不上 B70'}}}
 function set(id,v,a,b,soft){const e=$(id);e.textContent=v?a:b;e.className=v?'ok':(soft?'mut':'bad')}
 function esc(s){return String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+
+let MAP=null,TRAIL=[];const SX=r=>380+r*105,SY=f=>300-f*105;
+async function loadMap(){try{const {j}=await api('/api/map');MAP=j}catch(e){}}
+function drawMap(pose,now){if(!MAP||!MAP.map)return;const m=MAP.map;let h='<rect x="'+SX(-3.2)+'" y="'+(SY(2.05)-16)+'" width="'+(6.4*105)+'" height="14" fill="#cbd5e1"/><text x="380" y="'+(SY(2.05)-20)+'" text-anchor="middle" font-size="12" fill="#64748b">墙</text>';
+ for(const z of m.zones){h+=`<rect x="${SX(z.right[0])}" y="${SY(z.forward[1])}" width="${(z.right[1]-z.right[0])*105}" height="${(z.forward[1]-z.forward[0])*105}" fill="${z.color}" fill-opacity=".08" stroke="${z.color}" stroke-width="2"/><text x="${SX(z.right[0])+6}" y="${SY(z.forward[0])-6}" font-size="13" fill="${z.color}">${z.name}</text>`}
+ for(const t of m.tables){h+=`<rect x="${SX(t.right[0])}" y="${SY(t.forward[1])}" width="${(t.right[1]-t.right[0])*105}" height="${(t.forward[1]-t.forward[0])*105}" fill="#1d4ed8" fill-opacity=".25" stroke="#1d4ed8"/><text x="${SX((t.right[0]+t.right[1])/2)}" y="${SY((t.forward[0]+t.forward[1])/2)+4}" text-anchor="middle" font-size="12" fill="#1e3a8a">${t.name}</text>`}
+ let near=null;for(const [k,w] of Object.entries(MAP.waypoints)){const x=SX(w.right_cm/100),y=SY(w.forward_cm/100);h+=`<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="#111" stroke-width="2"/><text x="${x+8}" y="${y-7}" font-size="12" fill="#111">${k} ${w.name.replace('（原点）','')}</text>`;
+  if(pose){const d=Math.hypot(pose.right_m*100-w.right_cm,pose.forward_m*100-w.forward_cm);if(!near||d<near.d)near={k,d,name:w.name}}}
+ if(pose){const fresh=now-pose.epoch<2&&pose.src=='odom';const x=SX(pose.right_m),y=SY(pose.forward_m);
+  if(fresh){const l=TRAIL[TRAIL.length-1];if(!l||Math.hypot(l[0]-x,l[1]-y)>2){TRAIL.push([x,y]);if(TRAIL.length>600)TRAIL.shift()}}
+  if(TRAIL.length>1)h+=`<polyline points="${TRAIL.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3"/>`;
+  const R=(m.robot_radius_m||.3)*105,a=-pose.heading_rad;h+=`<g transform="translate(${x},${y}) rotate(${a*57.3})"><circle r="${R}" fill="${fresh?'#f97316':'#9ca3af'}" fill-opacity=".35" stroke="${fresh?'#c2410c':'#6b7280'}" stroke-width="2"/><path d="M0 ${-R} L7 ${-R+14} L-7 ${-R+14}Z" fill="${fresh?'#c2410c':'#6b7280'}"/></g>`;
+  $('mapinfo').textContent=(pose.known===false?'位置未校准（请停到黄区记号后点「校准」） · ':'')+`右 ${(pose.right_m*100).toFixed(0)} cm，前 ${(pose.forward_m*100).toFixed(0)} cm，车头偏 ${(pose.heading_rad*57.3).toFixed(1)}°`+(near?` · 离 ${near.k} ${near.d.toFixed(0)} cm`:'')+(fresh?(pose.speed_cm_s>0.5?` · 移动中 ${pose.speed_cm_s} cm/s`:''):' · 计步程序没在运行（启动客户端后才有）');
+ }else $('mapinfo').textContent='还没有位置数据';
+ $('map').innerHTML=h}
 async function run(cmd,arg,guarded){const {status,j}=await api('/api/run',{cmd,arg,guarded:!!guarded});if(status!=200)toast(j.msg||'失败');tick()}
 function move(cmd,arg){const names={replay:'回放昨晚动作',pose:'手臂到起始姿态',run:'模型抓取 '+(arg||'')+' 秒',navgo:'底盘开到 '+(arg||'')};$('dt').textContent='机器人将会运动';$('dm').textContent='即将执行：'+names[cmd];$('dg').checked=false;$('dok').onclick=()=>{if(!$('dg').checked){toast('请先勾选确认');return}$('dlg').close();run(cmd,arg,true)};$('dlg').showModal()}
 async function stopAll(){await api('/api/stop',{});tick()}

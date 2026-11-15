@@ -44,9 +44,22 @@ def load_pose():
     return None, ""
 
 
-def save_pose(p, note=""):
+def daemon_pose():
+    """Pose from odom_daemon.py if it wrote within the last second, else None."""
+    try:
+        d = json.load(open(STATE))
+        if d.get("src") == "odom" and time.time() - d.get("epoch", 0) < 1.0 and (d.get("enc_age") or 9) < 0.5:
+            return np.array([d["right_m"], d["forward_m"], d["heading_rad"]])
+    except Exception:
+        pass
+    return None
+
+
+def save_pose(p, note="", force=False):
+    if not force and daemon_pose() is not None:
+        return                      # the daemon owns the file while it is alive
     STATE.parent.mkdir(parents=True, exist_ok=True)
-    json.dump({"right_m": float(p[0]), "forward_m": float(p[1]), "heading_rad": float(p[2]), "at": time.strftime("%H:%M:%S"), "note": note}, open(STATE, "w"))
+    json.dump({"src": "goto", "known": True, "epoch": time.time(), "right_m": float(p[0]), "forward_m": float(p[1]), "heading_rad": float(p[2]), "at": time.strftime("%H:%M:%S"), "note": note}, open(STATE, "w"))
 
 
 def main():
@@ -59,7 +72,7 @@ def main():
               f"right {pose[0]*100:.0f} cm, forward {pose[1]*100:.0f} cm, heading {np.degrees(pose[2]):.1f} deg (saved {at})"); return 0
     if a.reset:
         if a.reset not in WP: print("no such waypoint; have:", ", ".join(WP)); return 2
-        save_pose(np.array([*WP[a.reset], 0.0]), f"reset to {a.reset}"); print(f"pose set to {a.reset} {CFG['waypoints'][a.reset]['name']}"); return 0
+        save_pose(np.array([*WP[a.reset], 0.0]), f"reset to {a.reset}", force=True); print(f"pose set to {a.reset} {CFG['waypoints'][a.reset]['name']}"); return 0
     if a.to not in WP: print("no such waypoint; have:", ", ".join(f"{k}({v['name']})" for k, v in CFG["waypoints"].items())); return 2
     if pose is None: print("pose unknown: park the robot on a waypoint mark and run --reset <waypoint> first"); return 2
     legs = plan(pose[:2], WP[a.to])
@@ -88,6 +101,8 @@ def main():
     def step_odometry():
         nonlocal last, pose
         if enc["p"] is None: return False
+        dp = daemon_pose()
+        if dp is not None: pose = dp; last = enc["p"].copy(); return True
         if last is not None:
             d = enc["p"] - last; d -= WRAP * np.round(d / WRAP); b = JINV @ d           # body [right, forward, yaw]
             th = pose[2] + b[2] / 2; c, s = np.cos(th), np.sin(th)
