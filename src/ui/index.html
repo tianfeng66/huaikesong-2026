@@ -74,6 +74,10 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="row"><select id="nwp"><option value="P5">P5 黄区</option><option value="P0">P0 绿区远位（起点）</option><option value="P1">P1 抬手极限位</option><option value="P2">P2 绿区工作位</option><option value="P4">P4 红区远位</option><option value="P3">P3 红区工作位</option></select>
 <button onclick="run('navwhere')">现在在哪</button><button onclick="run('navplan',nwp.value)">预览路线（不动）</button><button class="move" onclick="move('navgo',nwp.value)">开过去</button>
 <button onclick="if(confirm('确认机器人现在就停在所选点位的地面记号上？'))run('navreset',nwp.value)">机器人现在就在这个点（校准）</button></div>
+<div class="step" style="background:#fffbea"><div class="n">↕</div><div class="d"><b>点动摇杆（不用切 VR 模式）</b><span class="mut">每点一下，车慢速挪一小步然后停。挪到地面记号上摆正后，点「这里就是所选点位」完成校正。需要有人守急停。</span></div>
+<label class="mut"><input type="checkbox" id="jg" style="min-height:auto"> 急停有人守着</label><select id="jstep"><option value="2">每步 2 cm</option><option value="5" selected>每步 5 cm</option><option value="10">每步 10 cm</option><option value="20">每步 20 cm</option></select>
+<button class="move" onclick="jogb('0,'+jstep.value)">↑ 前（靠墙）</button><button class="move" onclick="jogb('0,-'+jstep.value)">↓ 后</button><button class="move" onclick="jogb('-'+jstep.value+',0')">← 左（绿区）</button><button class="move" onclick="jogb(jstep.value+',0')">→ 右（红区）</button>
+<button onclick="if(confirm('确认机器人现在就停在所选点位（'+nwp.value+'）的地面记号上？'))run('navreset',nwp.value)">这里就是所选点位</button></div>
 <p class="mut">第一次用：把机器人停在黄区记号上 → 选 P5 → 点「校准」。之后用手柄挪过机器人，也要重新校准。行驶路线固定为：先退到安全线 → 横移 → 再前进。</p></div>
 <div class="card"><h2>日志 <button onclick="run('status')" style="float:right;min-height:30px;padding:3px 10px">刷新状态</button></h2><pre id="log"></pre></div>
 <div class="card"><h2>测试记录（每抓一次记一行）</h2><div class="row">
@@ -170,6 +174,7 @@ function drawCalib(c,wps){if(!c)return;const V=c.vr;voiceCalib(V);$('vrstat').in
  for(const [id] of EYE){const el=$('eye_'+id);if(el&&document.activeElement!==el)el.value=e[id]||'未测'}
  const n=$('calibnotes');if(document.activeElement!==n)n.value=c.notes||''}
 async function run(cmd,arg,guarded){const {status,j}=await api('/api/run',{cmd,arg,guarded:!!guarded});if(status!=200)toast(j.msg||'失败');tick()}
+function jogb(arg){if(!$('jg').checked){toast('先勾选「急停有人守着」');return}run('navjog',arg,true)}
 function move(cmd,arg){const hn={right:'右手',left:'左手',auto:'自动选手',v1:'v1 旧模型',zero:'官方 zero.py 零位',down:'完全放下'};const names={servoact:'视觉微调：底盘会慢速挪动（最快 3 cm/s，最多 20 秒）',replay:'回放昨晚动作',pose:'手臂到起始姿态（'+(hn[arg]||'')+'）',run:'模型抓取 '+String(arg||'').split(':')[0]+' 秒（'+(hn[String(arg||'').split(':')[1]]||'')+'）',navgo:'底盘开到 '+(arg||''),cruise:'底盘巡航 '+(arg||1)+' 轮：车会自己在各点位之间行驶，全程约 2–3 分钟一轮',fullrun:'全流程 '+String(arg||'').split(':')[0]+' 轮（'+(hn[String(arg||'').split(':')[1]]||'')+'）：底盘和手臂都会动'};$('dt').textContent='机器人将会运动';$('dm').textContent='即将执行：'+names[cmd];$('dg').checked=false;$('dok').onclick=()=>{if(!$('dg').checked){toast('请先勾选确认');return}$('dlg').close();run(cmd,arg,true)};$('dlg').showModal()}
 async function stopAll(){await api('/api/stop',{});tick()}
 async function trial(){await api('/api/trial',{pos:t_pos.value,reach:t_reach.value,close:t_close.value,lift:t_lift.value,smooth:t_smooth.value,note:t_note.value});t_note.value='';tick()}

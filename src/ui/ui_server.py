@@ -33,13 +33,23 @@ CMDS = {  # name -> (argv builder, moves robot?, label)
     "navwhere": (lambda a: [ADAM, "nav", "where"], False, "底盘：现在在哪"),
     "navreset": (lambda a: [ADAM, "nav", "reset", wp(a)], False, "底盘：设定当前位置"),
     "navplan": (lambda a: [ADAM, "nav", "plan", wp(a)], False, "底盘：预览路线"),
+    "navjog": (lambda a: [ADAM, "nav", "jog", jog(a)], True, "底盘：点动"),
     "navgo": (lambda a: [ADAM, "nav", "go", wp(a)], True, "底盘：开到点位"),
     "cruise": (lambda a: ["/usr/bin/python3", "/root/adam-data/ui/mission.py", "--act", "--no-grasp", "--loops", str(min(max(int(a or 1), 1), 5))], True, "总流程：底盘巡航（不含夹取）"),
     "fullrun": (lambda a: (lambda loops, hand: ["/usr/bin/env", "MISSION_HAND=" + (hand if hand in ("right", "left") else "right"), "/usr/bin/python3", "/root/adam-data/ui/mission.py", "--act", "--loops", str(min(max(int(loops or 1), 1), 5))])(*(str(a or "1").split(":") + ["right"])[:2]), True, "总流程：全流程（含夹取）"),
+    "resume": (lambda a: (lambda step, hand: ["/usr/bin/env", "MISSION_HAND=" + (hand if hand in ("right", "left", "auto") else "right"), "/usr/bin/python3", "/root/adam-data/ui/mission.py", "--act", "--from", str(min(max(int(step or 13), 1), 20))])(*(str(a or "13").split(":") + ["right"])[:2]), True, "总流程：从指定步继续"),
+    "holding": (lambda a: [ADAM, "holding", a if a in ("left", "right") else "right"], False, "检查夹爪持物"),
     "model": (lambda a: ["/root/adam-data/tools/switch_model.sh", {"v1": "adam_v1b_14508_pytorch", "v2": "adam_v2_5999_pytorch", "v3": "adam_v3_15999_pytorch"}[str(a)]], False, "切换后端模型"),
     "missionplan": (lambda a: ["/usr/bin/python3", "/root/adam-data/ui/mission.py"], False, "任务：预览步骤"),
     "run": (lambda a: (lambda sec, hand: [ADAM, "run", str(min(max(int(sec or 15), 5), 60))] + ([hand] if hand in ("right", "left", "auto") else []))(*(str(a or "15").split(":") + [""])[:2]), True, "模型抓取"),
 }
+
+
+def jog(a):
+    r, f = [int(x) for x in str(a).split(",")]
+    if not (abs(r) <= 20 and abs(f) <= 20 and (r == 0 or f == 0)):
+        raise ValueError("bad jog")
+    return f"{r},{f}"
 
 
 def wp(a):
@@ -259,7 +269,16 @@ class H(BaseHTTPRequestHandler):
             trials = []
             if os.path.exists(TRIALS):
                 trials = [json.loads(l) for l in open(TRIALS, encoding="utf-8").read().splitlines()[-30:] if l.strip()]
-            return self.send(200, {"job": j, "log": list(logbuf)[-120:], "history": list(history), "quick": quick(), "model": (open("/root/adam-data/infer/current_model.txt").read().strip() if os.path.exists("/root/adam-data/infer/current_model.txt") else "?"), "trials": trials, "pose": jread(NAVDIR + "/nav_pose.json"), "now": time.time(), "mission": jread(os.path.join(HERE, "mission.json")), "calib": calib_load(), "waypoints": (jread(WPFILE) or {}).get("waypoints", {}),
+            speech = []
+            speech_file = os.path.join(HERE, "mission_speech.jsonl")
+            if os.path.exists(speech_file):
+                try:
+                    for raw_line in open(speech_file, encoding="utf-8").read().splitlines()[-20:]:
+                        if raw_line.strip():
+                            speech.append(json.loads(raw_line))
+                except Exception:
+                    speech = []
+            return self.send(200, {"job": j, "log": list(logbuf)[-120:], "history": list(history), "quick": quick(), "model": (open("/root/adam-data/infer/current_model.txt").read().strip() if os.path.exists("/root/adam-data/infer/current_model.txt") else "?"), "trials": trials, "pose": jread(NAVDIR + "/nav_pose.json"), "now": time.time(), "mission": jread(os.path.join(HERE, "mission.json")), "speech": speech, "calib": calib_load(), "waypoints": (jread(WPFILE) or {}).get("waypoints", {}),
                                    "cmds": {k: {"label": v[2], "moves": v[1]} for k, v in CMDS.items()}})
         self.send(404, {"error": "not found"})
 

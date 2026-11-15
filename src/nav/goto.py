@@ -64,7 +64,7 @@ def save_pose(p, note="", force=False):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--to"); ap.add_argument("--reset"); ap.add_argument("--near"); ap.add_argument("--tol-cm", type=float, default=25.0); ap.add_argument("--where", action="store_true"); ap.add_argument("--act", action="store_true")
+    ap.add_argument("--to"); ap.add_argument("--jog", help="relative move in cm: RIGHT,FORWARD (e.g. 0,5 = 5 cm forward; -5,0 = 5 cm left)"); ap.add_argument("--reset"); ap.add_argument("--near"); ap.add_argument("--tol-cm", type=float, default=25.0); ap.add_argument("--where", action="store_true"); ap.add_argument("--act", action="store_true")
     a = ap.parse_args()
     pose, at = load_pose()
     if a.near:
@@ -81,9 +81,15 @@ def main():
     if a.reset:
         if a.reset not in WP: print("no such waypoint; have:", ", ".join(WP)); return 2
         save_pose(np.array([*WP[a.reset], 0.0]), f"reset to {a.reset}", force=True); print(f"pose set to {a.reset} {CFG['waypoints'][a.reset]['name']}"); return 0
+    if a.jog:
+        try: jr, jf = [max(-30.0, min(30.0, float(x))) / 100 for x in a.jog.split(",")]
+        except Exception: print("jog wants RIGHT,FORWARD in cm"); return 2
+        if pose is None: print("pose unknown: park on the yellow mark and set the origin first"); return 2
+        dp = daemon_pose(); pose = dp if dp is not None else pose
+        WP["jog"] = pose[:2] + np.array([jr, jf]); CFG["waypoints"]["jog"] = {"name": f"点动 右{jr*100:+.0f} 前{jf*100:+.0f} cm"}; a.to = "jog"
     if a.to not in WP: print("no such waypoint; have:", ", ".join(f"{k}({v['name']})" for k, v in CFG["waypoints"].items())); return 2
     if pose is None: print("pose unknown: park the robot on a waypoint mark and run --reset <waypoint> first"); return 2
-    legs = plan(pose[:2], WP[a.to])
+    legs = [WP[a.to].copy()] if a.jog else plan(pose[:2], WP[a.to])
     print(f"from right {pose[0]*100:.0f} forward {pose[1]*100:.0f} cm  ->  {a.to} {CFG['waypoints'][a.to]['name']} (right {WP[a.to][0]*100:.0f}, forward {WP[a.to][1]*100:.0f})")
     for i, q in enumerate(legs, 1): print(f"  leg {i}: to right {q[0]*100:.0f}, forward {q[1]*100:.0f} cm")
     if not legs: print("already there"); return 0
@@ -121,11 +127,11 @@ def main():
         if not step_odometry(): print("no wheel encoder data (/chassis/joint_states): is the client connected?"); return 3
         # probe: a short forward nudge must show up as forward motion in the odometry, else the axis mapping is wrong
         p0 = pose.copy(); t0 = time.monotonic()
-        while time.monotonic() - t0 < 0.6: send(0, 0.03); spin(1 / RATE); step_odometry()
+        while not a.jog and time.monotonic() - t0 < 0.6: send(0, 0.03); spin(1 / RATE); step_odometry()
         stop(); spin(0.4); step_odometry(); dw = pose - p0
         c0, s0 = np.cos(p0[2]), np.sin(p0[2]); d = np.array([c0 * dw[0] + s0 * dw[1], -s0 * dw[0] + c0 * dw[1]])   # world -> the robot's own frame
         print(f"probe: commanded forward, robot moved (in its own frame) right {d[0]*100:+.1f} cm forward {d[1]*100:+.1f} cm")
-        if d[1] < 0.004 or abs(d[0]) > abs(d[1]): print("PROBE FAILED: axis order or sign differs from the calibration. Stopping."); return 4
+        if not a.jog and (d[1] < 0.004 or abs(d[0]) > abs(d[1])): print("PROBE FAILED: axis order or sign differs from the calibration. Stopping."); return 4
         if abs(np.degrees(pose[2])) > 15: print(f"HEADING {np.degrees(pose[2]):.0f} deg: the program believes the robot is not facing the wall. Park on a mark facing the wall and calibrate first. Stopping."); return 7
         for i, q in enumerate(legs, 1):
             t0 = time.monotonic(); held = None; limit = np.linalg.norm(q - pose[:2]) / VMIN + 10
