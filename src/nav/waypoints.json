@@ -126,18 +126,18 @@
   }
  },
  "map": {
-  "_note": "Hand-built vector map. Geometry measured from a rectified phone photo (yellow square = 1 m ruler); origin P5 assumed 0.55 m from the yellow square's green-side edge and 0.50 m from its wall-side edge (+-15 cm until taped). Units m: right = along the wall towards red, forward = towards the wall.",
+  "_note": "Hand-built vector map. Floor lines from two photos (rectified front view + overhead view from the middle table; yellow square = 1 m ruler): green/red gap 0.36 m, yellow wall-side edge to green/red front line 0.12-0.13 m. Origin P5 assumed 0.55 m from the yellow square's green-side edge and 0.70 m from its wall-side edge (+-15 cm until taped). Units m: right = along the wall towards red, forward = towards the wall.",
   "extent": {
    "right": [
     -2.8,
     2.8
    ],
    "forward": [
-    -1.35,
-    2.05
+    -1.25,
+    2.25
    ]
   },
-  "wall_forward": 1.9,
+  "wall_forward": 2.1,
   "zones": [
    {
     "name": "黄区 1×1",
@@ -147,8 +147,8 @@
      0.45
     ],
     "forward": [
-     -0.5,
-     0.5
+     -0.3,
+     0.7
     ]
    },
    {
@@ -159,8 +159,8 @@
      -0.2
     ],
     "forward": [
-     0.62,
-     1.62
+     0.82,
+     1.82
     ]
    },
    {
@@ -171,8 +171,8 @@
      2.15
     ],
     "forward": [
-     0.62,
-     1.62
+     0.82,
+     1.82
     ]
    }
   ],
@@ -184,8 +184,8 @@
      -0.6
     ],
     "forward": [
-     0.9,
-     1.5
+     1.1,
+     1.7
     ]
    },
    {
@@ -195,8 +195,8 @@
      0.62
     ],
     "forward": [
-     1.2,
-     1.8
+     1.4,
+     2.0
     ]
    },
    {
@@ -206,8 +206,8 @@
      2.2
     ],
     "forward": [
-     0.76,
-     1.36
+     0.96,
+     1.56
     ]
    }
   ],
@@ -217,15 +217,15 @@
     "points": [
      [
       0.81,
-      0.58
+      0.78
      ],
      [
       1.18,
-      0.01
+      0.21
      ],
      [
       1.62,
-      0.54
+      0.74
      ]
     ]
    },
@@ -234,11 +234,11 @@
     "points": [
      [
       -1.38,
-      0.75
+      0.95
      ],
      [
       -0.66,
-      0.73
+      0.93
      ]
     ]
    }
