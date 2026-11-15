@@ -1,5 +1,5 @@
 {
- "_note": "Origin = P5 (yellow zone parking mark). right: + along the wall towards the red zone; forward: + towards the wall/tables. Robot always faces the wall. Mean of 3 teleop runs on 2026-11-15 (rec 084734, 085242, 085532); spread = max deviation of one run from the mean. P1 = arm-raise limit point. P2 forward was corrected to P3's level on the captain's instruction (11-15).",
+ "_note": "Origin = P5 (yellow parking mark of 2026-11-15 16:02). right: + along the wall towards the red zone; forward: + towards the wall/tables. Robot always faces the wall. Waypoints P0-P4 measured on the real robot on 2026-11-15 16:04 by parking on each mark and pressing X.",
  "J_wheel_from_cmd": [
   [
    -4.971,
@@ -26,8 +26,8 @@
  "waypoints": {
   "P0": {
    "name": "绿区远位（起点）",
-   "right_cm": -137,
-   "forward_cm": -43,
+   "right_cm": -133,
+   "forward_cm": 12,
    "spread_cm": 8,
    "runs": [
     [
@@ -42,12 +42,13 @@
      -132,
      -42
     ]
-   ]
+   ],
+   "note": "真机标定 11-15 08:04（1 次记录取平均，吕志远）"
   },
   "P1": {
    "name": "抬手极限位",
-   "right_cm": -143,
-   "forward_cm": -6,
+   "right_cm": -133,
+   "forward_cm": 38,
    "spread_cm": 8,
    "runs": [
     [
@@ -63,12 +64,12 @@
      -5
     ]
    ],
-   "note": "离桌最近、仍可安全抬起手臂的位置；再往前抬手会打到桌子"
+   "note": "真机标定 11-15 08:04（1 次记录取平均，吕志远）"
   },
   "P2": {
    "name": "绿区工作位",
-   "right_cm": -146,
-   "forward_cm": 70,
+   "right_cm": -133,
+   "forward_cm": 66,
    "spread_cm": 9,
    "runs": [
     [
@@ -84,12 +85,12 @@
      34
     ]
    ],
-   "note": "队长 11-15 更正：P2 应与 P3 前后平齐。早上三次实录的前后值是 +18/+27/+34（平均 +26），录短了，这里按 P3 的前后值取。真机到位后需复核。"
+   "note": "真机标定 11-15 08:04（1 次记录取平均，吕志远）"
   },
   "P3": {
    "name": "红区工作位",
-   "right_cm": 138,
-   "forward_cm": 70,
+   "right_cm": 151,
+   "forward_cm": 38,
    "spread_cm": 6,
    "runs": [
     [
@@ -104,12 +105,13 @@
      142,
      74
     ]
-   ]
+   ],
+   "note": "真机标定 11-15 08:04（1 次记录取平均，吕志远）"
   },
   "P4": {
    "name": "红区远位",
-   "right_cm": 144,
-   "forward_cm": 21,
+   "right_cm": 150,
+   "forward_cm": -10,
    "spread_cm": 11,
    "runs": [
     [
@@ -124,7 +126,8 @@
      151,
      20
     ]
-   ]
+   ],
+   "note": "真机标定 11-15 08:04（1 次记录取平均，吕志远）"
   },
   "P5": {
    "name": "黄区（原点）",
@@ -148,18 +151,18 @@
   }
  },
  "map": {
-  "_note": "Hand-built vector map. Floor lines from two photos (rectified front view + overhead view from the middle table; yellow square = 1 m ruler): green/red gap 0.36 m, yellow wall-side edge to green/red front line 0.12-0.13 m. Origin P5 assumed 0.55 m from the yellow square's green-side edge and 0.70 m from its wall-side edge (+-15 cm until taped). Units m: right = along the wall towards red, forward = towards the wall.",
+  "_note": "Hand-built vector map. Floor lines from photos (yellow square = 1 m ruler). Waypoints: real-robot calibration 2026-11-15 16:04 (VR X-button marks, loop closure 4.5 cm, heading -0.2 deg). Map geometry placed so that P3 sits ~17 cm in front of the red zone's front line (as in the side photo); +-10 cm.",
   "extent": {
    "right": [
     -2.8,
     2.8
    ],
    "forward": [
-    -1.25,
-    2.25
+    -1.5,
+    2.0
    ]
   },
-  "wall_forward": 2.1,
+  "wall_forward": 1.83,
   "zones": [
    {
     "name": "黄区 1×1",
@@ -169,8 +172,8 @@
      0.45
     ],
     "forward": [
-     -0.3,
-     0.7
+     -0.57,
+     0.43
     ]
    },
    {
@@ -181,8 +184,8 @@
      -0.2
     ],
     "forward": [
-     0.82,
-     1.82
+     0.55,
+     1.55
     ]
    },
    {
@@ -193,8 +196,8 @@
      2.15
     ],
     "forward": [
-     0.82,
-     1.82
+     0.55,
+     1.55
     ]
    }
   ],
@@ -206,8 +209,8 @@
      -0.6
     ],
     "forward": [
-     1.1,
-     1.7
+     0.83,
+     1.43
     ]
    },
    {
@@ -217,8 +220,8 @@
      0.62
     ],
     "forward": [
-     1.4,
-     2.0
+     1.13,
+     1.73
     ]
    },
    {
@@ -228,8 +231,8 @@
      2.2
     ],
     "forward": [
-     0.96,
-     1.56
+     0.69,
+     1.29
     ]
    }
   ],
@@ -239,15 +242,15 @@
     "points": [
      [
       0.81,
-      0.78
+      0.51
      ],
      [
       1.18,
-      0.21
+      -0.06
      ],
      [
       1.62,
-      0.74
+      0.47
      ]
     ]
    },
@@ -256,11 +259,11 @@
     "points": [
      [
       -1.38,
-      0.95
+      0.68
      ],
      [
       -0.66,
-      0.93
+      0.66
      ]
     ]
    }
