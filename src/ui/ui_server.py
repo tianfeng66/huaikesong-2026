@@ -191,6 +191,28 @@ def halt(who):
     return 200, "已发送停止"
 
 
+_train = {"t": 0, "d": {}}
+A100 = ["ssh", "-i", "/root/adam-data/.k/team_key", "-p", "20102", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "StrictHostKeyChecking=accept-new",
+        "-o", "UserKnownHostsFile=/dev/null", "-o", "LogLevel=ERROR", "root@120.92.140.190"]
+TRAIN_REMOTE = ("python3 -c \"import json,glob,os;d=max(glob.glob('/outputs/webui/runs/*/'),key=os.path.getmtime);"
+                "m=[json.loads(l) for l in open(d+'metrics.jsonl')] if os.path.exists(d+'metrics.jsonl') else [];k=max(1,len(m)//300);"
+                "print(json.dumps({'run':os.path.basename(d[:-1]),'status':json.load(open(d+'status.json')),'meta':json.load(open(d+'meta.json')),"
+                "'curve':[[x['step'],x['loss']] for x in m[::k]]+([[m[-1]['step'],m[-1]['loss']]] if m else [])}))\"")
+
+
+def train_state():
+    """Read-only view of the newest training run on A100 (status + loss curve), cached 30 s. Never sends any control command."""
+    if time.time() - _train["t"] > 30:
+        try:
+            d = json.loads(subprocess.run(A100 + [TRAIN_REMOTE], capture_output=True, text=True, timeout=25).stdout)
+            st = d["status"]; left = max(st.get("total", 0) - st.get("step", 0), 0) * (st.get("s_per_step") or 1.67)
+            d["eta_epoch"] = time.time() + left if st.get("state") == "running" else None; d["fetched"] = time.time(); _train["d"] = d
+        except Exception as e:
+            _train["d"] = dict(_train["d"], error=f"读不到 A100：{e}"[:120])
+        _train["t"] = time.time()
+    return _train["d"]
+
+
 def quick():
     def sh(c):
         try:
@@ -225,6 +247,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send(404, {"error": "no floor image"})
         if self.path.startswith("/api/map"):
             return self.send(200, jread(NAVDIR + "/nav/waypoints.json") or {})
+        if self.path.startswith("/api/train"):
+            return self.send(200, train_state())
         if self.path.startswith("/api/pose"):
             return self.send(200, {"pose": jread(NAVDIR + "/nav_pose.json"), "now": time.time()})
         if self.path.startswith("/api/state"):
