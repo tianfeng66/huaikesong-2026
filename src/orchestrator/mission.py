@@ -94,6 +94,17 @@ def builtin(cmd):
     return None
 
 
+LINK_WAIT_S = 120
+
+
+def link_ok(wait=0):
+    """All links up (robot, model server, client, robot data)? With wait > 0, keep checking until they are or time is up."""
+    try:
+        return subprocess.run([ADAM, "linkwait", str(wait)] if wait else [ADAM, "link"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=wait + 30).returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
+
+
 def run_step(i, act):
     title, cmd, moves, expect, limit = STEPS[i][:5]; soft = len(STEPS[i]) > 5
     if not act:
@@ -130,13 +141,23 @@ def main():
     if not a.act:
         print("任务步骤（预览，不执行）："); [run_step(i, False) for i in range(len(STEPS))]
         save(None, "预览"); print("\n加 --act 才会执行；加 --pause 每个会动的步骤前等回车。"); return 0
-    t0 = time.strftime("%H:%M:%S"); titles = [s[0] for s in STEPS]; queue = list(idx) * max(1, a.loops if not a.only else 1); regrasps = 0
+    t0 = time.strftime("%H:%M:%S"); titles = [s[0] for s in STEPS]; queue = list(idx) * max(1, a.loops if not a.only else 1); regrasps = 0; retries = {}
     while queue:
         i = queue.pop(0)
         save(i, "执行中", started=t0)
         if a.pause and STEPS[i][2]:
             input(f"\n下一步会动：{STEPS[i][0]}。确认急停有人守着，按回车继续（Ctrl+C 放弃）…")
+        if STEPS[i][2] and not link_ok():      # a moving step never starts on a broken link: wait for the reconnect
+            print(f"\n连接断了，等待自动重连（最多 {LINK_WAIT_S} 秒）…", flush=True); save(i, "等待重连", started=t0); remember("link_wait", n=i + 1)
+            if not link_ok(LINK_WAIT_S):
+                save(i, "失败", f"第 {i+1} 步前连接没恢复，恢复后可用 --from {i+1} 继续", started=t0); remember("abort", n=i + 1, why="link"); return 1
+            print("连接已恢复，继续", flush=True); save(i, "执行中", started=t0)
         ok = run_step(i, True); remember("step", n=i + 1, title=STEPS[i][0], ok=ok)
+        if not ok and not link_ok() and retries.get(i, 0) < 2:      # the step failed because the link dropped: reconnect, then the same step again
+            retries[i] = retries.get(i, 0) + 1; print(f"\n第 {i+1} 步中途断线，等重连后重做这一步（第 {retries[i]} 次）", flush=True)
+            subprocess.run([ADAM, "halt"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); save(i, "等待重连", started=t0); remember("link_retry", n=i + 1)
+            if link_ok(LINK_WAIT_S):
+                queue.insert(0, i); continue
         if ok:
             continue
         if STEPS[i][0] == "确认：手里夹着东西" and regrasps < 2 and not a.only:
