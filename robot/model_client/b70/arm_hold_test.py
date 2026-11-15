@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from arm_hold import apply_left_pose, capture_left_pose
+from arm_hold import apply_left_pose, capture_left_pose, ramp_left_pose
 
 
 def test_capture_clamps_once_and_returns_independent_snapshot():
@@ -25,6 +25,14 @@ def test_apply_replaces_left_and_preserves_right_without_mutating_policy_action(
     np.testing.assert_array_equal(held[:7], frozen)
     np.testing.assert_array_equal(held[7:], original[7:])
     np.testing.assert_array_equal(action, original)
+
+
+def test_ramp_reaches_half_pose_smoothly_and_holds():
+    start = np.zeros(7)
+    target = np.ones(7)
+
+    np.testing.assert_allclose(ramp_left_pose(start, target, 2.5, 5.0), np.full(7, 0.5))
+    np.testing.assert_allclose(ramp_left_pose(start, target, 8.0, 5.0), target)
 
 
 @pytest.mark.parametrize("bad_shape", [(13,), (15,)])

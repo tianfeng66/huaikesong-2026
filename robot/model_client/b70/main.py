@@ -103,7 +103,7 @@ class Args:
     """Interpolate des_q up to interp_frequency; --no-interpolate publishes raw (ZOH)."""
 
     freeze_left_arm: bool = False
-    """Hold the left arm at its measured startup pose and ignore policy commands for the left arm and gripper."""
+    """Move the left arm over 5 seconds to the half-raised pose and hold it; ignore its policy arm/gripper actions."""
 
     enable_chassis: bool = False
     """Enable the 3-dim chassis velocity action [vx, vy, wz]: 19-dim actions, from a server started with
@@ -199,7 +199,7 @@ def main(args: Args) -> int:
     else:
         logging.info("des_q interpolation: OFF (raw commands, original ZOH behavior)")
     if args.freeze_left_arm:
-        logging.info("Left arm: FROZEN at measured startup pose; policy left-arm/gripper actions are ignored")
+        logging.info("Left arm: 5 s ramp to HALF-RAISED HOLD; policy left-arm/gripper actions are ignored")
     else:
         logging.info("Left arm: policy controlled")
     if args.enable_chassis:

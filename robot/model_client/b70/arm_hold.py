@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import numpy as np
 
+LEFT_ARM_HALF_RAISED = np.array([0.41, 1.16, -0.47, 0.90, 0.23, -0.15, 0.60], dtype=np.float64)
+LEFT_ARM_HOLD_RAMP_SECONDS = 5.0
+
 
 def capture_left_pose(measured_arm14: np.ndarray, lower: np.ndarray, upper: np.ndarray) -> np.ndarray:
     """Return a safe, independent seven-joint snapshot of the measured left arm."""
@@ -26,3 +29,15 @@ def apply_left_pose(arm14: np.ndarray, frozen_left7: np.ndarray) -> np.ndarray:
     held = arm14.copy()
     held[:7] = frozen_left7
     return held
+
+
+def ramp_left_pose(start_left7: np.ndarray, target_left7: np.ndarray, elapsed: float, duration: float) -> np.ndarray:
+    """Linearly move from the measured pose to the hold pose, then stay there."""
+    start_left7 = np.asarray(start_left7, dtype=np.float64)
+    target_left7 = np.asarray(target_left7, dtype=np.float64)
+    if start_left7.shape != (7,) or target_left7.shape != (7,):
+        raise ValueError("expected start_left7=(7,) and target_left7=(7,)")
+    if not np.isfinite(duration) or duration <= 0:
+        raise ValueError("duration must be positive and finite")
+    alpha = float(np.clip(elapsed / duration, 0.0, 1.0))
+    return start_left7 + alpha * (target_left7 - start_left7)

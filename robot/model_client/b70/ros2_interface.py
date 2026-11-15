@@ -34,7 +34,13 @@ import numpy as np
 import rclpy
 import yaml
 
-from examples.teleavatar_v2.arm_hold import apply_left_pose, capture_left_pose
+from examples.teleavatar_v2.arm_hold import (
+    LEFT_ARM_HALF_RAISED,
+    LEFT_ARM_HOLD_RAMP_SECONDS,
+    apply_left_pose,
+    capture_left_pose,
+    ramp_left_pose,
+)
 from rclpy.duration import Duration
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
@@ -124,7 +130,9 @@ class TeleavatarROS2Interface(Node):
         # instead of the frozen last sample.
         self.sensor_timeout = sensor_timeout
         self._freeze_left_arm = freeze_left_arm
-        self._frozen_left_position: Optional[np.ndarray] = None
+        self._left_hold_start: Optional[np.ndarray] = None
+        self._left_hold_target: Optional[np.ndarray] = None
+        self._left_hold_t0: Optional[float] = None
         self._enable_chassis = enable_chassis
         self._chassis_max, self._chassis_cmd_timeout = chassis_limits(chassis_max_velocity, chassis_cmd_timeout)
         # Chassis command state, shared by the main thread (publish_action, stop) and the executor's threads (the
@@ -192,8 +200,8 @@ class TeleavatarROS2Interface(Node):
         self._published_once = False   # so the log shows exactly when the arm is first commanded
         if self._freeze_left_arm:
             self.logger.info(
-                "Left-arm freeze ON: the first fresh measured pose will be held; policy left-arm and left-gripper "
-                "commands will be ignored"
+                f"Left-arm freeze ON: ramping for {LEFT_ARM_HOLD_RAMP_SECONDS:g} s to the half-raised pose; policy "
+                "left-arm and left-gripper commands will be ignored"
             )
         if self._interpolate:
             self._interp_timer = self.create_timer(self._interp_period, self._interp_publish)
@@ -457,23 +465,39 @@ class TeleavatarROS2Interface(Node):
         self._command_chassis(chassis_vel)
 
     def _with_frozen_left_arm(self, arm14: np.ndarray) -> Optional[np.ndarray]:
-        """Replace the policy's left-arm target with one startup snapshot.
+        """Replace the policy's left-arm target with a safe ramp to the fixed half-raised pose.
 
-        The snapshot is clamped once to the configured software limits. This preserves the existing command safety
-        boundary while ensuring every later frame has exactly the same left-arm target.
+        Both endpoints are clamped to the configured software limits. The first action starts a five-second ramp from
+        the measured pose; every later frame advances that ramp, then holds the final target.
         """
-        if self._frozen_left_position is None:
+        if self._left_hold_start is None:
             measured = self._current_arm_positions()
             if measured is None:
                 return None
-            frozen = capture_left_pose(measured, self.joint_lower["left_arm"], self.joint_upper["left_arm"])
+            start = capture_left_pose(measured, self.joint_lower["left_arm"], self.joint_upper["left_arm"])
+            target = np.clip(
+                LEFT_ARM_HALF_RAISED,
+                self.joint_lower["left_arm"],
+                self.joint_upper["left_arm"],
+            )
             # Preserve the existing warning when a measured startup pose is outside the configured software limits.
             self._clamp_arm_cmd("left_arm", measured[0:7])
-            self._frozen_left_position = frozen
+            self._left_hold_start = start
+            self._left_hold_target = target
+            self._left_hold_t0 = time.monotonic()
             self.logger.info(
-                "Left arm frozen at startup pose [" + ", ".join(f"{value:.4f}" for value in frozen) + "]"
+                "Left arm moving to half-raised hold pose ["
+                + ", ".join(f"{value:.4f}" for value in target)
+                + f"] over {LEFT_ARM_HOLD_RAMP_SECONDS:g} s"
             )
-        return apply_left_pose(arm14, self._frozen_left_position)
+        elapsed = time.monotonic() - self._left_hold_t0
+        held_left = ramp_left_pose(
+            self._left_hold_start,
+            self._left_hold_target,
+            elapsed,
+            LEFT_ARM_HOLD_RAMP_SECONDS,
+        )
+        return apply_left_pose(arm14, held_left)
 
     def stop(self) -> bool:
         """Command zero chassis velocity and confirm it: the first step of the teardown, before the video, the executor

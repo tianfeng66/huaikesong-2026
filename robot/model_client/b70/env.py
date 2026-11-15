@@ -51,8 +51,8 @@ class TeleavatarEnvironment(_environment.Environment):
             control_frequency: Rate (Hz) apply_action is called; sets the interp ramp duration.
             interp_frequency: Rate (Hz) the interface republishes interpolated des_q (~200 Hz).
             interpolate: Enable des_q interpolation (False = raw ZOH publish).
-            freeze_left_arm: Hold the left arm at its measured startup pose and ignore policy commands for its arm
-                and gripper. The right arm remains policy controlled.
+            freeze_left_arm: Move the left arm over five seconds to the half-raised pose, hold it, and ignore policy
+                commands for its arm and gripper. The right arm remains policy controlled.
             enable_chassis: Accept and publish the 3-dim chassis velocity action.
             chassis_max_velocity: With enable_chassis, the limits [vx (m/s), vy (m/s), wz (rad/s)] each chassis command
                 is clamped to.
