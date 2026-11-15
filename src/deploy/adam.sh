@@ -24,7 +24,7 @@ case "${1:-}" in
   stop)   bash $C stop ;;
   holding) v=$(timeout 8 bash $C exec ros2 topic echo --once /right_gripper/joint_states 2>/dev/null | awk "/position/{f=1;next} f&&/^- /{print \$2; exit}")
           [ -z "$v" ] && { echo "no gripper data"; exit 2; }
-          echo "right gripper position: $v"; awk -v v="$v" "BEGIN{exit !(v>0.08)}" && echo "HOLDING" || { echo "NOT HOLDING (closed on nothing or open)"; exit 1; } ;;
+          echo "right gripper position: $v"; awk -v v="$v" "BEGIN{exit !(v>0.08 && v<0.80)}" && echo "HOLDING" || { awk -v v="$v" "BEGIN{exit !(v>=0.80)}" && echo "NOT HOLDING (gripper is open)" || echo "NOT HOLDING (closed on nothing)"; exit 1; } ;;
   halt)   bash $C exec pkill -INT -f "examples/teleavatar_v2/main.py|ep_tool.py|enter_workspace.py|nav/goto.py" || true ;;
   nav)    case "${2:-}" in
             odom)  docker exec -d $NAME /usr/local/bin/openpi-client-entrypoint.sh python /outputs/nav/odom_daemon.py; echo "odometry daemon started" ;;
