@@ -293,11 +293,11 @@ def voice_op(text, who):
         return {"say": voice_say(f"开始执行{pend[2]}。" if code == 200 else f"没有执行：{msg}"), "action": pend[0] if code == 200 else None}
     if pend and pend[0] == "mode":
         strict = any(k in t for k in ("操作票", "严格", "安全", "逐步", "一步一步"))
-        easy = any(k in t for k in ("纯享", "展示", "一口气", "直接", "连续"))
+        easy = any(k in t for k in ("展示", "纯享", "一口气", "直接", "连续"))
         if strict or easy:
             _voice["pending"] = None
             code, msg = start("ticketrun" if strict else "fullrun", "1:right", who + "(语音)", True)
-            ok_say = "好，操作票模式。关键步骤我会先问你，三十秒内不确认我就自动返回。现在出发。" if strict else "好，纯享模式，一口气走完。现在出发。"
+            ok_say = "好，操作票模式。关键步骤我会先问你，三十秒内不确认我就自动返回。现在出发。" if strict else "好，展示模式，一口气走完。现在出发。"
             return {"say": voice_say(ok_say if code == 200 else f"没有执行：{msg}"), "action": ("ticketrun" if strict else "fullrun") if code == 200 else None}
     for keys, cmd, arg, name, moves in VOICE_INTENTS:
         if any(k in t for k in keys):
@@ -309,7 +309,7 @@ def voice_op(text, who):
                 return {"say": voice_say("机器人没有连上，不能执行。请先检查连接。"), "action": None}
             if cmd == "fullrun":
                 _voice["pending"] = ("mode", None, "取沙包：选择模式"); _voice["t"] = time.time()
-                return {"say": voice_say("好的，去取沙包。请确认急停有人守着，然后告诉我：用操作票模式，还是纯享模式？操作票模式每个关键步骤都先问你。", "ask"), "action": "ask", "pending": "取沙包：选择模式"}
+                return {"say": voice_say("好的，去取沙包。请确认急停有人守着，然后告诉我：用操作票模式，还是展示模式？操作票模式每个关键步骤都先问你。", "ask"), "action": "ask", "pending": "取沙包：选择模式"}
             _voice["pending"] = (cmd, arg, name); _voice["t"] = time.time()
             return {"say": voice_say(f"将要执行{name}，机器人会运动。请确认急停有人守着，然后说确认。", "ask"), "action": "ask", "pending": name}
     if any(k in t for k in ("演示", "视频", "看看效果", "放电影", "放一下")):
