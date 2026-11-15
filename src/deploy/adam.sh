@@ -42,6 +42,7 @@ case "${1:-}" in
           echo "== /api/chassis/velocity subscribers (expect zenoh_bridge_ros2dds, RELIABLE)"; bash $C exec ros2 topic info -v /api/chassis/velocity 2>&1 | grep -E "Node name|Reliability|Subscription count" ;;
   stop)   rm -f $D/outputs/want_client; bash $C stop ;;
   servo)  bash $C exec python /outputs/ws/enter_workspace.py --mode approach ${2:+--act} ;;
+  teach)  bash $C exec python /outputs/ws/enter_workspace.py --mode teach --seconds "${2:-900}" ;;   # VR joystick + X records what the camera reads; never moves
   release) bash $C exec python /outputs/ws/release.py "${2:-right}" ;;
   holding) H=${2:-right}; [ "$H" = left ] || H=right; v=$(timeout 8 bash $C exec ros2 topic echo --once /${H}_gripper/joint_states 2>/dev/null | awk "/position/{f=1;next} f&&/^- /{print \$2; exit}")
           [ -z "$v" ] && { echo "no gripper data"; exit 2; }

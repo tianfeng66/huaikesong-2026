@@ -24,6 +24,7 @@ CMDS = {  # name -> (argv builder, moves robot?, label)
     "check": (lambda a: [ADAM, "check"], False, "上机前检查"),
     "savedown": (lambda a: [ADAM, "savedown"], False, "记住放下位"),
     "link": (lambda a: [ADAM, "link"], False, "检查连接"),
+    "teach": (lambda a: [ADAM, "teach"], False, "手柄记录桌前读数（按 X 记录，不动）"),
     "servo": (lambda a: [ADAM, "servo"], False, "视觉微调（预览，不动）"),
     "servoact": (lambda a: [ADAM, "servo", "act"], True, "视觉微调（真动）"),
     "watch": (lambda a: [ADAM, "watch", str(min(max(int(a or 20), 5), 120))], False, "看沙包（只看不动）"),

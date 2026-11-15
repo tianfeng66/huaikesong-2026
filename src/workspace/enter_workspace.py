@@ -4,6 +4,8 @@
   --mode watch     (default) print what the robot sees; publishes NOTHING
   --mode backoff   table too close for raising the arms -> drive straight back until it is far enough
   --mode approach  arms already raised -> creep until the sandbag sits where the training data had it
+  --mode teach     publishes NOTHING. Drive by VR joystick, stop, press X: stores what the camera reads there
+                   (table share, sandbag position, odometry) in /outputs/ws/teach.json. Y = undo the last one.
 
 Motion needs --act. Without it, backoff/approach only print the command they would send.
 Safety: speed capped (3 cm/s), zero velocity when the sandbag or the video is lost, hard time limit,
@@ -24,7 +26,7 @@ RATE_HZ = 10.0
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=["watch", "backoff", "approach"], default="watch")
+    ap.add_argument("--mode", choices=["watch", "backoff", "approach", "teach"], default="watch")
     ap.add_argument("--act", action="store_true", help="really publish chassis velocity")
     ap.add_argument("--config", default=str(HERE / "workspace_config.json"))
     ap.add_argument("--openpi", default="/app", help="official client repo root (for the video receiver)")
@@ -45,6 +47,9 @@ def main():
         print("NO VIDEO: is the robot pushing the stream to this host?"); video.stop(); return 2
     rclpy.init(); node = rclpy.create_node("adam_enter_workspace")
     pub = node.create_publisher(Float32MultiArray, "/api/chassis/velocity", 10) if a.act and a.mode != "watch" else None
+
+    if a.mode == "teach":
+        rc = teach(a, cfg, node, video); video.stop(); node.destroy_node(); rclpy.shutdown(); return rc
 
     def send(vx, vy):
         if pub is not None:
@@ -104,6 +109,62 @@ def main():
             np.savez_compressed(a.save, head=frame); print("saved", a.save)
         video.stop(); node.destroy_node(); rclpy.shutdown()
     return rc
+
+
+TEACH_STEPS = ["P2 绿区工作位", "P3 红区工作位", "P1 抬手极限位（再往前抬手会碰桌子）"]
+
+
+def teach(a, cfg, node, video):
+    """Never moves the robot. X on the left controller = record the current view; Y = undo."""
+    import collections, rclpy
+    from sensor_msgs.msg import Joy
+    out = pathlib.Path("/outputs/ws/teach.json")
+    ev = []; prev = [None]
+
+    def joy(m):
+        b = list(m.buttons)
+        if len(b) > 3 and prev[0] is not None:
+            if prev[0][2] == 0 and b[2] == 1: ev.append("X")
+            if prev[0][3] == 0 and b[3] == 1: ev.append("Y")
+        prev[0] = b
+    node.create_subscription(Joy, "/xr/left_hand_inputs", joy, 20)
+    buf = collections.deque(maxlen=10); recs = []
+    limit = a.seconds or 900
+    print(f"TEACH: 只记录，不发任何底盘指令。用摇杆开到位置，停稳，按左手柄 X 记录；按 Y 撤销。限时 {limit:g} 秒。")
+    print(f"TEACH 下一个：{TEACH_STEPS[0]}")
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < limit:
+        time.sleep(1.0 / RATE_HZ); rclpy.spin_once(node, timeout_sec=0)
+        imgs, stamps = video.get_latest_images_with_timestamps()
+        L, Rr = imgs.get("head_left_eye"), imgs.get("head_right_eye")
+        if L is not None and Rr is not None and time.time() - stamps.get("head_left_eye", 0) < 0.3:
+            tm = table_metrics(L); det = locate(np.hstack([_fit(L), _fit(Rr)]))
+            buf.append((tm["centre_frac"], tm["top_v"] if tm["top_v"] is not None else np.nan, tm["blue_frac"],
+                        det["u"] if det["found"] else np.nan, det["v"] if det["found"] else np.nan))
+        while ev:
+            e = ev.pop(0)
+            if e == "Y":
+                if recs: recs.pop(); print(f"TEACH 已撤销，还剩 {len(recs)} 条")
+            elif len(buf) < 5:
+                print("TEACH 画面不新鲜，没记上：检查视频推流后再按 X")
+            else:
+                m = np.nanmedian(np.array(buf, dtype=float), axis=0)
+                pose = {}
+                try: pose = json.load(open("/outputs/nav/nav_pose.json"))
+                except Exception: pass
+                name = TEACH_STEPS[len(recs)] if len(recs) < len(TEACH_STEPS) else f"额外点 {len(recs) + 1}"
+                f = lambda x: None if np.isnan(x) else round(float(x), 3)
+                recs.append(dict(name=name, t=time.strftime("%H:%M:%S"), centre_frac=f(m[0]), top_v=f(m[1]), blue_frac=f(m[2]),
+                                 sandbag_u=f(m[3]), sandbag_v=f(m[4]),
+                                 right_cm=round(pose.get("right_m", 0) * 100, 1) if pose else None,
+                                 forward_cm=round(pose.get("forward_m", 0) * 100, 1) if pose else None))
+                r = recs[-1]
+                print(f"TEACH 已记录 {len(recs)}：{name} | 桌布占比 {r['centre_frac']} | 沙包 u={r['sandbag_u']} v={r['sandbag_v']} | 里程计 右{r['right_cm']} 前{r['forward_cm']}")
+                nxt = TEACH_STEPS[len(recs)] if len(recs) < len(TEACH_STEPS) else "三个点都记完了，可以点「停」；想多记就继续按 X"
+                print(f"TEACH 下一个：{nxt}")
+            json.dump(recs, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"TEACH 结束，共 {len(recs)} 条，保存在 {out}")
+    return 0
 
 
 def _fit(eye):
