@@ -1,5 +1,5 @@
 {
- "_note": "From rec_20261115_084734 wheel odometry. cm, origin = P0. lateral: + towards the red zone (robot faces the wall); forward: + towards the wall.",
+ "_note": "Origin = P5 (yellow zone parking mark). right: + along the wall towards the red zone; forward: + towards the wall/tables. Robot always faces the wall. Mean of 3 teleop runs on 2026-11-15 (rec 084734, 085242, 085532); spread = max deviation of one run from the mean. P1 was recorded inconsistently across runs and is left out.",
  "J_wheel_from_cmd": [
   [
    -4.971,
@@ -17,37 +17,112 @@
    4.039
   ]
  ],
+ "cmd_order": [
+  "lateral(+right? confirm on robot)",
+  "forward",
+  "yaw"
+ ],
  "encoder_wrap_rad": 25.1327,
  "waypoints": {
   "P0": {
    "name": "绿区远位",
-   "lateral_cm": -0.0,
-   "forward_cm": 0.0
-  },
-  "P1": {
-   "name": "绿区极限位",
-   "lateral_cm": -9.9,
-   "forward_cm": 44.3
+   "right_cm": -137,
+   "forward_cm": -43,
+   "spread_cm": 8,
+   "runs": [
+    [
+     -142,
+     -51
+    ],
+    [
+     -136,
+     -35
+    ],
+    [
+     -132,
+     -42
+    ]
+   ]
   },
   "P2": {
    "name": "绿区工作位",
-   "lateral_cm": -14.1,
-   "forward_cm": 68.8
+   "right_cm": -146,
+   "forward_cm": 26,
+   "spread_cm": 9,
+   "runs": [
+    [
+     -156,
+     18
+    ],
+    [
+     -141,
+     27
+    ],
+    [
+     -142,
+     34
+    ]
+   ]
   },
   "P3": {
    "name": "红区工作位",
-   "lateral_cm": 273.4,
-   "forward_cm": 117.0
+   "right_cm": 138,
+   "forward_cm": 70,
+   "spread_cm": 6,
+   "runs": [
+    [
+     132,
+     66
+    ],
+    [
+     140,
+     71
+    ],
+    [
+     142,
+     74
+    ]
+   ]
   },
   "P4": {
    "name": "红区远位",
-   "lateral_cm": 274.5,
-   "forward_cm": 68.0
+   "right_cm": 144,
+   "forward_cm": 21,
+   "spread_cm": 11,
+   "runs": [
+    [
+     133,
+     17
+    ],
+    [
+     149,
+     25
+    ],
+    [
+     151,
+     20
+    ]
+   ]
   },
   "P5": {
-   "name": "黄区",
-   "lateral_cm": 141.5,
-   "forward_cm": 51.2
+   "name": "黄区（原点）",
+   "right_cm": 0,
+   "forward_cm": 0,
+   "spread_cm": 0,
+   "runs": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ]
   }
  }
 }

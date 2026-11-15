@@ -41,7 +41,9 @@ for wt, wp, ct, cv, jt, jv, ev in data:
     ok = np.abs(ct[idx] - jt) < 0.05
     A.append(cv[idx][ok]); B.append(jv[ok])
 A = np.vstack(A); B = np.vstack(B); mov = np.abs(A).sum(1) > 1e-3
-Jt, *_ = np.linalg.lstsq(A[mov], B[mov], rcond=None); J = Jt.T; Jinv = np.linalg.inv(J)
+Jt, *_ = np.linalg.lstsq(A[mov], B[mov], rcond=None)
+J_CAL = np.array([[-4.971, 8.655, 4.039], [-5.027, -8.605, 4.039], [9.998, -0.05, 4.039]])  # calibrated 11-15 from rec 084734 + 083740
+J = Jt.T if abs(np.linalg.det(Jt)) > 1.0 else J_CAL; Jt = J.T; Jinv = np.linalg.inv(J)
 resid = B[mov] - A[mov] @ Jt; r2 = 1 - (resid ** 2).sum(0) / ((B[mov] - B[mov].mean(0)) ** 2).sum(0)
 wt, wp, ct, cv, jt, jv, ev = data[0]
 dwp = np.diff(wp, axis=0); P8 = 8 * np.pi; dwp -= P8 * np.round(dwp / P8)   # encoders wrap every 8*pi rad
