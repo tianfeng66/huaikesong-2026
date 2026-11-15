@@ -1,0 +1,76 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adam2.0 控制台</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#16181d;--mut:#6b7280;--line:#e5e7eb;--ok:#15803d;--bad:#b91c1c;--warn:#a16207;--pri:#1d4ed8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+h1{font-size:18px;margin:0;flex:1}main{max-width:1080px;margin:0 auto;padding:16px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+h2{font-size:15px;margin:0 0 10px}.mut{color:var(--mut);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:8px;padding:10px}.tile b{display:block;font-size:16px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.steps{display:grid;gap:8px}.step{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px}
+.step .n{width:26px;height:26px;border-radius:50%;background:#eef2ff;color:var(--pri);display:grid;place-items:center;font-weight:700;flex:none}
+.step .d{flex:1;min-width:0}.step .d b{display:block}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;min-height:40px}
+button.pri{background:var(--pri);color:#fff;border-color:var(--pri)}button.move{background:#fff7ed;border-color:#fdba74;color:#9a3412;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+#stop{background:var(--bad);color:#fff;border-color:var(--bad);font-weight:700;font-size:17px;padding:10px 22px}
+pre{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:12px;height:300px;overflow:auto;font:12.5px/1.45 ui-monospace,Menlo,monospace;margin:0;white-space:pre-wrap;word-break:break-all}
+select,input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:40px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.banner{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:10px;font-size:14px}
+dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:420px}dialog::backdrop{background:rgba(0,0,0,.4)}
+#gate{max-width:380px;margin:80px auto}
+</style></head><body>
+<header><h1>Adam2.0 控制台 <span class="mut">B70 → TA2</span></h1><span id="busy" class="mut"></span><button id="stop" onclick="stopAll()">停止</button></header>
+<div id="gate" class="card" hidden><h2>进入控制台</h2><p class="mut">输入队伍口令，选择你的名字。</p>
+<div class="row"><input id="key" type="password" placeholder="口令" style="flex:1"><select id="who"><option>吕志远</option><option>李利伟</option><option>田丰</option><option>梁峥</option><option>ktz03</option><option>唐连杰</option></select></div>
+<p><button class="pri" onclick="enter()">进入</button> <span id="gerr" class="bad"></span></p></div>
+<main id="app" hidden>
+<div class="banner"><b>安全：</b>橙色按钮会让机器人动，点之前必须有人守着急停。页面或网络卡住时，直接拍急停，程序不会因为断网而停。同一时间只能执行一个命令。</div>
+<div class="card"><h2>状态</h2><div class="tiles">
+<div class="tile">模型服务<b id="s_server">—</b></div><div class="tile">客户端（连机器人）<b id="s_client">—</b></div>
+<div class="tile">视频接收程序<b id="s_video">—</b><span class="mut">运行「看沙包」或「模型抓取」时才会有</span></div><div class="tile">当前执行<b id="s_job">空闲</b></div></div></div>
+<div class="card"><h2>上机流程（从上到下）</h2><div class="steps">
+<div class="step"><div class="n">1</div><div class="d"><b>启动客户端</b><span class="mut">连上机器人。机器人需已切到 API 模式。</span></div><button onclick="run('start')">启动</button><button onclick="run('stopclient')">关闭</button></div>
+<div class="step"><div class="n">2</div><div class="d"><b>上机前检查</b><span class="mut">关节数据约 200 条/秒；两臂发布者都是 1；底盘通道 RELIABLE。</span></div><button onclick="run('check')">检查</button></div>
+<div class="step"><div class="n">3</div><div class="d"><b>回放昨晚动作（半速，不用模型）</b><span class="mut">手臂动了，说明 B70 能控制机器人。</span></div><button class="move" onclick="move('replay')">回放</button></div>
+<div class="step"><div class="n">4</div><div class="d"><b>手臂到起始姿态（10 秒）</b><span class="mut">离桌子远一点时做。</span></div><button class="move" onclick="move('pose')">抬手</button></div>
+<div class="step"><div class="n">5</div><div class="d"><b>看沙包（只看不动）</b><span class="mut">日志里出现 on target 表示沙包在工作区。需要视频推流到 B70。</span></div><select id="wsec"><option value="20">20 秒</option><option value="60">60 秒</option></select><button onclick="run('watch',wsec.value)">开始看</button></div>
+<div class="step"><div class="n">6</div><div class="d"><b>模型抓取（VLA）</b><span class="mut">指令：Pick up the red sandbag. 到时间自动停。</span></div><select id="rsec"><option value="15">15 秒</option><option value="30">30 秒</option><option value="45">45 秒</option></select><button class="move" onclick="move('run',rsec.value)">开始抓</button></div>
+</div></div>
+<div class="card"><h2>日志 <button onclick="run('status')" style="float:right;min-height:30px;padding:3px 10px">刷新状态</button></h2><pre id="log"></pre></div>
+<div class="card"><h2>测试记录（每抓一次记一行）</h2><div class="row">
+<select id="t_pos"><option>正中</option><option>偏左</option><option>偏右</option></select>
+<select id="t_reach"><option value="是">手朝沙包去：是</option><option value="否">手朝沙包去：否</option></select>
+<select id="t_close"><option value="是">在沙包处合爪：是</option><option value="否">在沙包处合爪：否</option></select>
+<select id="t_lift"><option value="是">抓起来：是</option><option value="掉了">抓起来：掉了</option><option value="否">抓起来：否</option></select>
+<select id="t_smooth"><option value="顺">动作：顺</option><option value="抖">动作：抖</option><option value="卡顿">动作：卡顿</option></select>
+<input id="t_note" placeholder="备注" style="flex:1;min-width:140px"><button class="pri" onclick="trial()">记一行</button></div>
+<p class="mut" id="tsum"></p><table id="ttab"></table></div>
+</main>
+<dialog id="dlg"><h2 id="dt">确认</h2><p id="dm"></p><label><input type="checkbox" id="dg" style="min-height:auto"> 急停有人守着，手臂活动范围内没有人</label>
+<p class="row" style="margin-top:14px"><button onclick="dlg.close()">取消</button><button class="move" id="dok">执行</button></p></dialog>
+<script>
+let KEY=sessionStorage.getItem('k')||'',WHO=sessionStorage.getItem('w')||'';const $=id=>document.getElementById(id);
+async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'X-Key':KEY,'Content-Type':'application/json'},body:body?JSON.stringify(Object.assign({who:WHO},body)):undefined});const j=await r.json().catch(()=>({}));if(r.status==401)throw new Error('auth');return {status:r.status,j}}
+async function enter(){KEY=$('key').value.trim();WHO=$('who').value;try{await api('/api/state');sessionStorage.setItem('k',KEY);sessionStorage.setItem('w',WHO);show()}catch(e){$('gerr').textContent='口令不对'}}
+function show(){$('gate').hidden=true;$('app').hidden=false;tick();setInterval(tick,1500)}
+async function tick(){try{const {j}=await api('/api/state');const q=j.quick;
+ set('s_server',q.server,'运行中','没有运行');set('s_client',q.client,'已连接','未启动');set('s_video',q.video,'在接收','未运行',true);
+ const busy=!!j.job.name;$('s_job').textContent=busy?`${j.job.label}（${j.job.who}，${j.job.sec} 秒）`:'空闲';$('s_job').className=busy?'warn':'ok';$('busy').textContent=busy?'执行中…':'';
+ document.querySelectorAll('.steps button').forEach(b=>b.disabled=busy);
+ const L=$('log'),atEnd=L.scrollTop+L.clientHeight>=L.scrollHeight-30;L.textContent=j.log.join('\n');if(atEnd)L.scrollTop=L.scrollHeight;
+ const T=j.trials||[];$('ttab').innerHTML='<tr><th>时间</th><th>谁</th><th>位置</th><th>朝沙包</th><th>合爪</th><th>抓起</th><th>动作</th><th>备注</th></tr>'+T.slice().reverse().map(t=>`<tr><td>${t.t}</td><td>${t.who}</td><td>${t.pos}</td><td>${t.reach}</td><td>${t.close}</td><td>${t.lift}</td><td>${t.smooth}</td><td>${esc(t.note)}</td></tr>`).join('');
+ const ok=T.filter(t=>t.lift=='是').length;$('tsum').textContent=T.length?`已记 ${T.length} 次，抓起 ${ok} 次`:'还没有记录';}catch(e){if(e.message=='auth'){$('app').hidden=true;$('gate').hidden=false}else{$('busy').textContent='连不上 B70'}}}
+function set(id,v,a,b,soft){const e=$(id);e.textContent=v?a:b;e.className=v?'ok':(soft?'mut':'bad')}
+function esc(s){return String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+async function run(cmd,arg,guarded){const {status,j}=await api('/api/run',{cmd,arg,guarded:!!guarded});if(status!=200)toast(j.msg||'失败');tick()}
+function move(cmd,arg){const names={replay:'回放昨晚动作',pose:'手臂到起始姿态',run:'模型抓取 '+(arg||'')+' 秒'};$('dt').textContent='机器人将会运动';$('dm').textContent='即将执行：'+names[cmd];$('dg').checked=false;$('dok').onclick=()=>{if(!$('dg').checked){toast('请先勾选确认');return}$('dlg').close();run(cmd,arg,true)};$('dlg').showModal()}
+async function stopAll(){await api('/api/stop',{});tick()}
+async function trial(){await api('/api/trial',{pos:t_pos.value,reach:t_reach.value,close:t_close.value,lift:t_lift.value,smooth:t_smooth.value,note:t_note.value});t_note.value='';tick()}
+function toast(m){$('busy').textContent=m;setTimeout(()=>{$('busy').textContent=''},4000)}
+if(KEY){api('/api/state').then(show).catch(()=>{$('gate').hidden=false})}else $('gate').hidden=false;if(WHO)$('who').value=WHO;
+</script></body></html>
