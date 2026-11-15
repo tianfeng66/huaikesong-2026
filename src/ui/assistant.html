@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>小亚当 · 语音助手</title>
+<title>Adam · 机器人助手</title>
 <style>
 :root{--bg:#0f1b2d;--card:#182840;--ink:#eef3fb;--mut:#93a4bd;--line:#2a3d5c;--ok:#4ade80;--bad:#f87171;--ask:#fbbf24;--run:#60a5fa}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
@@ -10,7 +10,7 @@ h2{font-size:15px;margin:0 0 10px;color:var(--mut);font-weight:500}
 .pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .pill{border-radius:999px;padding:3px 10px;font-size:13px;border:1px solid var(--line);color:var(--mut)}
 .pill.g{color:var(--ok);border-color:#1f6f43}.pill.r{color:var(--bad);border-color:#7f2a2a}
-#face{display:block;margin:6px auto 0;width:230px;height:230px}
+
 #mood{text-align:center;font-size:20px;font-weight:600;min-height:32px;margin-top:4px}
 #sub{text-align:center;color:var(--mut);font-size:14px;min-height:22px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -37,38 +37,69 @@ a{color:var(--run)}
 <div id="app" class="wrap" hidden>
  <div class="card">
   <div class="pills" id="pills"></div>
-  <svg id="face" viewBox="0 0 230 230">
-   <rect x="109" y="8" width="12" height="26" rx="6" fill="#5b7bb0"/><circle id="ant" cx="115" cy="10" r="9" fill="#4ade80"/>
-   <rect x="25" y="34" width="180" height="150" rx="42" fill="#dfe9f7"/><rect x="40" y="52" width="150" height="100" rx="30" fill="#0f1b2d"/>
-   <g id="eyes"><rect id="eL" x="72" y="82" width="22" height="34" rx="11" fill="#4ade80"/><rect id="eR" x="136" y="82" width="22" height="34" rx="11" fill="#4ade80"/></g>
-   <rect id="mouth" x="100" y="128" width="30" height="6" rx="3" fill="#4ade80"/>
-   <circle cx="52" cy="166" r="7" fill="#f9a8d4" opacity=".7"/><circle cx="178" cy="166" r="7" fill="#f9a8d4" opacity=".7"/>
-   <rect x="8" y="92" width="14" height="40" rx="7" fill="#5b7bb0"/><rect x="208" y="92" width="14" height="40" rx="7" fill="#5b7bb0"/>
-   <rect x="70" y="190" width="90" height="26" rx="13" fill="#5b7bb0"/>
-  </svg>
-  <div id="mood">你好，我是小亚当</div><div id="sub">我可以帮你指挥机器人</div>
+  <canvas id="bot" width="760" height="760" style="display:block;margin:0 auto;width:100%;max-width:380px;aspect-ratio:1"></canvas>
+  <div id="mood">你好，我是 Adam</div><div id="sub">我可以介绍项目，也可以指挥机器人</div>
   <div id="confirm"><b id="ctext"></b><div class="chips"><button class="chip yes" onclick="say_('确认')">确认，急停有人守着</button><button class="chip no" onclick="say_('取消')">取消</button></div></div>
   <div class="chips" id="caps"></div>
   <div class="row"><input id="t" placeholder="对我说，或者在这里打字" onkeydown="if(event.key==='Enter')say_()"><button class="chip" id="mic" onclick="mic()">🎤</button></div>
  </div>
  <div style="display:grid;gap:16px;align-content:start">
   <div class="card"><h2>对话</h2><div id="chat"></div></div>
+  <div class="card" id="vid" style="display:none"><h2>真机演示（8 倍速）<a href="#" onclick="$('vid').style.display='none';return false" style="float:right">收起</a></h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><video controls muted playsinline preload="none" poster="/media/demo01.jpg" src="/media/demo01_8x.mp4" style="width:100%;border-radius:10px;max-height:420px;background:#000"></video><video controls muted playsinline preload="none" poster="/media/demo02.jpg" src="/media/demo02_8x.mp4" style="width:100%;border-radius:10px;max-height:420px;background:#000"></video></div></div>
   <div class="card"><h2>任务状态 <span id="mstat"></span></h2><div id="steps"><span style="color:var(--mut)">还没有任务。说“取沙包”开始。</span></div>
   <p style="color:var(--mut);font-size:13px;margin:10px 0 0">位置 <span id="pos">—</span> · 模型 <span id="model">—</span> · <a href="/">打开完整控制台</a></p></div>
  </div>
 </div>
 <script>
 const $=id=>document.getElementById(id);let KEY=sessionStorage.getItem('k')||localStorage.getItem('adam_k')||'',WHO=sessionStorage.getItem('w')||'助手';
-const CAPS=[['取沙包','去红区取沙包，送到绿区'],['巡航','只走一圈底盘，不抓'],['抬手','手臂到起始姿态'],['放下手臂','手臂自然垂下'],['检查连接','看设备在不在线']];
+const CAPS=[['介绍项目','讲讲我们做了什么'],['看演示','播放两段真机视频'],['取沙包','去红区取沙包，送到绿区'],['巡航','只走一圈底盘，不抓'],['抬手','手臂到起始姿态'],['放下手臂','手臂自然垂下'],['检查连接','看设备在不在线']];const ASK=['赛题是什么','怎么分工的','用的什么模型','数据怎么来的','左臂的问题','怎么保证安全'];
 async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{'X-Key':KEY,'Content-Type':'application/json'},body:b?JSON.stringify(Object.assign({who:WHO},b)):undefined});if(r.status==401)throw new Error('auth');return r.json()}
 async function enter(){KEY=$('key').value.trim();try{await api('/api/state');sessionStorage.setItem('k',KEY);start()}catch(e){$('gerr').textContent='口令不对'}}
 function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=1.05;u.pitch=1.25;u.onstart=()=>talking=true;u.onend=()=>talking=false;speechSynthesis.speak(u)}catch(e){}}
 let talking=false,state='idle',lastN=-1,seenSpeech=0;
 const COL={idle:'#4ade80',ask:'#fbbf24',run:'#60a5fa',bad:'#f87171',off:'#93a4bd'};
-function face(s){state=s;const c=COL[s];for(const id of['eL','eR','mouth','ant'])$(id).setAttribute('fill',c)}
-setInterval(()=>{const e=[$('eL'),$('eR')];e.forEach(x=>{x.setAttribute('height',4);x.setAttribute('y',97)});setTimeout(()=>e.forEach(x=>{x.setAttribute('height',34);x.setAttribute('y',82)}),140)},3600);
-setInterval(()=>{const m=$('mouth');if(talking){const h=6+Math.random()*16;m.setAttribute('height',h);m.setAttribute('y',131-h/2);m.setAttribute('rx',6)}else if(state==='run'){m.setAttribute('height',6);m.setAttribute('y',128);m.setAttribute('width',16+10*Math.abs(Math.sin(Date.now()/300)));m.setAttribute('x',107-5*Math.abs(Math.sin(Date.now()/300)))}else{m.setAttribute('height',6);m.setAttribute('y',128);m.setAttribute('width',30);m.setAttribute('x',100);m.setAttribute('rx',3)}},110);
-async function say_(t){t=t||$('t').value.trim();if(!t)return;$('t').value='';const j=await api('/api/voice',{text:t});if(j.say)speak(j.say);tick()}
+function face(s){state=s}
+// ---- TA2 drawn from its URDF kinematics (no mesh files): live joint angles when the robot is online ----
+const TA2={"lift": {"xyz": [-0.028762, 0.0, 1.165], "rpy": [0.0, 0.0, -1.5707963267948966], "axis": [0.0, 0.0, -1.0]}, "torso": {"xyz": [0.0, 0.0768, 0.151], "rpy": [0.0, 0.0, 0.0], "axis": [0, 0, 0]}, "eye": {"xyz": [0.0, 0.105797711221034, 0.192545691255924], "rpy": [-2.0245819323134224, 0.0, 0.0], "axis": [0.0, 0.0, 0.0]}, "L": [{"xyz": [-0.1005, 0.0002, 0.0], "rpy": [0.0, 1.5707963267948966, 0.0], "axis": [0.0, 0.0, 1.0]}, {"xyz": [0.0, 0.0, -0.1195], "rpy": [1.5707963267948966, -1.5707963267948966, 3.141592653589793], "axis": [0.0, 0.0, -1.0]}, {"xyz": [-0.134, 0.0, 0.0], "rpy": [1.5707963267948966, 0.0, -1.5707963267948966], "axis": [0.0, 0.0, -1.0]}, {"xyz": [0.0, 0.03, 0.14], "rpy": [0.0, 1.5707963267948966, 0.0], "axis": [0.0, 0.0, -1.0]}, {"xyz": [-0.1135, -0.03, 0.0], "rpy": [-1.5707963267948966, 0.0, -1.5707963267948966], "axis": [0.0, 0.0, 1.0]}, {"xyz": [0.0, 0.0, -0.162], "rpy": [3.141592653589793, -1.5707963267948966, 0.0], "axis": [0.0, 0.0, -1.0]}, {"xyz": [0.0, 0.021, 0.0], "rpy": [-1.5707963267948966, 3.141592653589793, 0.0], "axis": [0.0, 0.0, -1.0]}, {"xyz": [0.0, 0.0, -0.021], "rpy": [0.0, 0.0, 0.0], "axis": [0, 0, 0]}], "R": [{"xyz": [0.1005, 0.0002, 0.0], "rpy": [0.0, -1.5707963267948966, 0.0], "axis": [0.0, 0.0, 1.0]}, {"xyz": [0.0, 0.0, -0.1195], "rpy": [-1.5707963267948966, 1.5707963267948966, 0.0], "axis": [0.0, 0.0, -1.0]}, {"xyz": [0.134, 0.0, 0.0], "rpy": [-1.5707963267948966, 0.0, 1.5707963267948966], "axis": [0.0, 0.0, 1.0]}, {"xyz": [0.0, -0.03, -0.14], "rpy": [3.141592653589793, 1.5707963267948966, 0.0], "axis": [0.0, 0.0, -1.0]}, {"xyz": [0.1135, -0.03, 0.0], "rpy": [0.0, -1.5707963267948966, 0.0], "axis": [0.0, 0.0, 1.0]}, {"xyz": [0.0, 0.0, -0.162], "rpy": [-1.5707963267948966, 1.5707963267948966, 0.0], "axis": [0.0, 0.0, 1.0]}, {"xyz": [0.0, -0.021, 0.0], "rpy": [-1.5707963267948966, 0.0, 0.0], "axis": [0.0, 0.0, 1.0]}, {"xyz": [0.0, 0.0, 0.021], "rpy": [3.141592653589793, 0.0, 0.0], "axis": [0, 0, 0]}], "wheels": [[0.14484, -0.25087, 0.0], [0.14484, 0.25087, 0.0], [-0.35666, 0.0, 0.0]]};
+const HANG={L:[-0.04,1.54,-0.02,0.35,0.10,0.17,-0.06],R:[0.0,-1.48,0.23,-0.37,-0.01,-0.13,0.0]};
+let Q={L:HANG.L.slice(),R:HANG.R.slice()},QT={L:HANG.L.slice(),R:HANG.R.slice()},GR={L:0,R:0},live=false;
+const mm=(A,B)=>{const C=[];for(let i=0;i<4;i++){C.push([]);for(let j=0;j<4;j++){let v=0;for(let k=0;k<4;k++)v+=A[i][k]*B[k][j];C[i].push(v)}}return C};
+function rpy(r,p,y){const cx=Math.cos(r),sx=Math.sin(r),cy=Math.cos(p),sy=Math.sin(p),cz=Math.cos(y),sz=Math.sin(y);
+ return [[cz*cy,cz*sy*sx-sz*cx,cz*sy*cx+sz*sx],[sz*cy,sz*sy*sx+cz*cx,sz*sy*cx-cz*sx],[-sy,cy*sx,cy*cx]]}
+function rax(a,q){const n=Math.hypot(a[0],a[1],a[2])||1,x=a[0]/n,y=a[1]/n,z=a[2]/n,c=Math.cos(q),s=Math.sin(q),t=1-c;
+ return [[t*x*x+c,t*x*y-s*z,t*x*z+s*y],[t*x*y+s*z,t*y*y+c,t*y*z-s*x],[t*x*z-s*y,t*y*z+s*x,t*z*z+c]]}
+function T(j,q,prism){const R=rpy(...j.rpy);let M=[[...R[0],j.xyz[0]],[...R[1],j.xyz[1]],[...R[2],j.xyz[2]],[0,0,0,1]];
+ if(j.axis&&q!==undefined){let Qm;if(prism)Qm=[[1,0,0,j.axis[0]*q],[0,1,0,j.axis[1]*q],[0,0,1,j.axis[2]*q],[0,0,0,1]];else{const r=rax(j.axis,q);Qm=[[...r[0],0],[...r[1],0],[...r[2],0],[0,0,0,1]]}M=mm(M,Qm)}return M}
+const P=M=>[M[0][3],M[1][3],M[2][3]];
+function fk(){const B=mm(T(TA2.lift,0.30,true),T(TA2.torso));const out={body:P(B),head:P(mm(B,T(TA2.eye)))};
+ for(const s of ['L','R']){let M=B;const pts=[];TA2[s].forEach((j,i)=>{M=mm(M,T(j,i<7?Q[s][i]:0));pts.push(P(M))});out[s]=pts;out[s+'dir']=[M[0][2],M[1][2],M[2][2]];out[s+'side']=[M[0][0],M[1][0],M[2][0]]}return out}
+function draw(){const c=$('bot'),g=c.getContext('2d'),W=c.width,H=c.height;g.clearRect(0,0,W,H);
+ for(const s of ['L','R'])for(let i=0;i<7;i++)Q[s][i]+=(QT[s][i]-Q[s][i])*0.18;
+ const az=(-35+8*Math.sin(Date.now()/2600))*Math.PI/180,el=18*Math.PI/180,sc=430;
+ const pr=p=>{const x=p[0],y=p[1],z=p[2];const rx=-Math.sin(az)*x+Math.cos(az)*y,d=Math.cos(az)*x+Math.sin(az)*y;return [W/2-rx*sc,H-70-(z*Math.cos(el)-d*Math.sin(el))*sc,d]};
+ const col=COL[state]||COL.idle,k=fk();
+ const line=(a,b,w,cl)=>{const A=pr(a),B=pr(b);g.strokeStyle=cl;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke()};
+ const dot=(a,r,cl)=>{const A=pr(a);g.fillStyle=cl;g.beginPath();g.arc(A[0],A[1],r,0,7);g.fill()};
+ const sh=pr([-0.08,0,0]);g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(sh[0],sh[1]+6,170,46,0,0,7);g.fill();
+ const w=TA2.wheels.map(p=>[p[0],p[1],0.07]);g.fillStyle='#22262e';g.strokeStyle='#22262e';g.lineJoin='round';g.lineWidth=46;g.beginPath();w.forEach((p,i)=>{const A=pr(p);i?g.lineTo(A[0],A[1]):g.moveTo(A[0],A[1])});g.closePath();g.stroke();g.fill();
+ w.forEach(p=>{dot(p,22,'#8d97a8');dot(p,10,'#22262e')});
+ dot([0.02,-0.12,0.16],9,'#ef4444');
+ line([-0.03,0,0.12],[-0.03,0,1.5],40,'#aeb6c2');line([-0.03,0,0.12],[-0.03,0,1.5],30,'#c9d0da');
+ const order=pr(k.L[3])[2]<pr(k.R[3])[2]?['L','R']:['R','L'];
+ const arm=s=>{const p=[k.body].concat(k[s]);for(let i=1;i<p.length-1;i++)line(p[i],p[i+1],i<4?30:24,'#23272f');for(let i=1;i<p.length-1;i++)dot(p[i],i<4?17:13,'#3a404b');
+  const e=k[s][7],d=k[s+'dir'],sd=k[s+'side'],sg=s==='L'?-1:1,op=0.02+0.03*Math.min(Math.max(GR[s],0),1);
+  for(const m of [-1,1]){const a0=[e[0]+sd[0]*op*m,e[1]+sd[1]*op*m,e[2]+sd[2]*op*m];const a1=[a0[0]+d[0]*0.085*sg,a0[1]+d[1]*0.085*sg,a0[2]+d[2]*0.085*sg];line(a0,a1,9,'#11141a')}
+  dot(e,11,col)};
+ arm(order[0]);
+ line(k.L[0],k.R[0],64,'#23272f');line([k.body[0]+0.02,0,k.body[2]-0.05],[k.body[0]+0.02,0,k.body[2]+0.1],58,'#2c313b');
+ const h=pr([k.head[0]+0.02,0,k.head[2]+0.03]);g.fillStyle='#dfe6f0';g.beginPath();g.roundRect(h[0]-78,h[1]-44,156,84,26);g.fill();g.fillStyle='#0f1b2d';g.beginPath();g.roundRect(h[0]-64,h[1]-32,128,60,20);g.fill();
+ const blink=(Date.now()%3600)<140,eh=blink?4:24;g.fillStyle=col;for(const dx of [-26,26]){g.beginPath();g.roundRect(h[0]+dx-8,h[1]-2-eh/2,16,eh,8);g.fill()}
+ const mw=talking?10+Math.random()*16:(state==='run'?14+8*Math.abs(Math.sin(Date.now()/300)):20),mh=talking?4+Math.random()*8:4;g.beginPath();g.roundRect(h[0]-mw/2,h[1]+15,mw,mh,2);g.fill();
+ arm(order[1]);
+ g.fillStyle=live?'#4ade80':'#93a4bd';g.font='22px sans-serif';g.textAlign='center';g.fillText(live?'● 实时姿态':'○ 示意姿态（没有实时关节数据）',W/2,H-18);
+ requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+async function say_(t){t=t||$('t').value.trim();if(!t)return;$('t').value='';const j=await api('/api/voice',{text:t});if(j.say)speak(j.say);if(j.action==='video'){$('vid').style.display='block';document.querySelectorAll('#vid video').forEach(v=>{v.currentTime=0;v.play().catch(()=>{})})}tick()}
 function mic(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){bub('bot','这个浏览器不能直接收音。请打字，或者用队友的语音程序对我说。');return}const r=new R();r.lang='zh-CN';$('mic').textContent='👂';r.onresult=e=>say_(e.results[0][0].transcript);r.onerror=()=>bub('bot','没听清，可以打字告诉我。');r.onend=()=>$('mic').textContent='🎤';r.start()}
 function bub(k,t,at){const d=document.createElement('div');d.className='b '+k;d.innerHTML=(at?`<small>${at}</small>`:'')+String(t).replace(/</g,'&lt;');$('chat').appendChild(d);$('chat').scrollTop=1e6}
 async function tick(){let j;try{j=await api('/api/state')}catch(e){return}const q=j.quick||{},dok=q.data_age!==null&&q.data_age<2,on=q.robot&&dok;
@@ -82,7 +113,7 @@ async function tick(){let j;try{j=await api('/api/state')}catch(e){return}const 
   else if(m.status==='失败'){face('bad');$('mood').textContent='上一次没走完';$('sub').textContent=(m.note||'').slice(0,40)}
   else{face('idle');$('mood').textContent='待命中';$('sub').textContent='我能帮你做下面这些事'}}
  if(m.steps){$('mstat').textContent='· '+(m.status||'')+(m.at?' '+m.at:'');$('steps').innerHTML=m.steps.map(s=>{const cur=m.current==s.n,done=m.current>s.n||m.status==='完成';const c=cur?(m.status==='失败'?'fail':(m.status==='完成'?'done':'cur')):(done?'done':'');return `<div class="st ${c}"><i>${done&&!cur?'✓':s.n}</i>${s.title}</div>`}).join('');const c=document.querySelector('.st.cur,.st.fail');if(c)c.scrollIntoView({block:'nearest'})}
- if(j.pose)$('pos').textContent=`右 ${(j.pose.right_m*100).toFixed(0)} cm，前 ${(j.pose.forward_m*100).toFixed(0)} cm`;$('model').textContent=(j.model||'').replace('adam_','').replace('_pytorch','')}
-function start(){$('gate').hidden=true;$('app').hidden=false;$('caps').innerHTML=CAPS.map(c=>`<button class="chip" title="${c[1]}" onclick="say_('${c[0]}')">${c[0]}</button>`).join('')+`<button class="chip stop" onclick="say_('停')">停</button>`;tick();setInterval(tick,1500)}
+ const ps=j.pose||{};live=!!(on&&ps.arm_l&&ps.arm_r&&ps.arm_age!==null&&ps.arm_age<2);if(live){QT.L=ps.arm_l;QT.R=ps.arm_r;GR.L=ps.grip_l||0;GR.R=ps.grip_r||0}if(j.pose)$('pos').textContent=`右 ${(j.pose.right_m*100).toFixed(0)} cm，前 ${(j.pose.forward_m*100).toFixed(0)} cm`;$('model').textContent=(j.model||'').replace('adam_','').replace('_pytorch','')}
+function start(){$('gate').hidden=true;$('app').hidden=false;$('caps').innerHTML=CAPS.map(c=>`<button class="chip" title="${c[1]}" onclick="say_('${c[0]}')">${c[0]}</button>`).join('')+`<button class="chip stop" onclick="say_('停')">停</button>`+'<div style="flex-basis:100%;color:var(--mut);font-size:13px;margin-top:4px">也可以问我：</div>'+ASK.map(q=>`<button class="chip" style="font-size:14px;padding:6px 12px;background:transparent" onclick="say_('${q}')">${q}</button>`).join('');tick();setInterval(tick,1500)}
 (async()=>{try{if(!KEY)throw 0;await api('/api/state');start()}catch(e){$('gate').hidden=false}})();
 </script></body></html>

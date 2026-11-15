@@ -214,6 +214,22 @@ VOICE_INTENTS = [   # (keywords, command, arg, spoken name, moves?)
 VOICE_STOP = ("停", "别动", "急停", "站住", "取消任务")
 VOICE_YES = ("确认", "可以", "执行", "好的", "是的")
 VOICE_NO = ("取消", "不要", "算了", "不执行")
+KB = [   # (keywords, answer) - project knowledge Adam can talk about. Every number here comes from the repo docs.
+    (("你是谁", "你叫什么", "自我介绍"), "我是 Adam，Adam2.0 队的机器人助手。你可以让我介绍项目，也可以让我指挥这台灵御 TA2 机器人去取沙包。"),
+    (("能做什么", "会什么", "帮我做什么", "功能"), "我能做两类事。第一，介绍我们的项目，你可以问赛题、做法、模型、数据、导航、安全。第二，指挥机器人：取沙包、巡航、抬手、放下手臂、检查连接、停。会动的指令我会先复述，等你说确认。"),
+    (("介绍", "项目", "讲一下", "讲讲"), "我们做的是危境取物。机器人从红区桌上的干扰物里抓起红色沙包，到黄区停十到十五秒模拟洗消，再送到绿区。我们的做法是上肢和底盘分开管：手臂交给视觉语言动作模型，底盘和流程交给程序。"),
+    (("赛题", "任务是什么", "比赛", "红区", "黄区", "绿区"), "赛题叫危境取物，一共五关：识别定位、导航避障、抓取搬运、长程规划、人机交付。红区取沙包，黄区停十到十五秒，绿区放到桌上或者交到人手里。"),
+    (("做法", "架构", "分工", "方案", "路线", "解耦"), "手臂的伸、抓、抬、放，由派零点五模型看着画面直接生成。底盘按提前标好的点位走。流程程序记住做到第几步，负责计时、重试和安全确认。这样分是因为相机没有深度，抓取只能从画面里学，而模型数不了秒。"),
+    (("模型", "VLA", "派", "π", "pi0"), "我们用的是开源的派零点五视觉语言动作模型，在它的官方底座上用自己采的数据微调。动作是十九维，一次生成三十步。训练在云端四张 A100 上做，推理在本地的英特尔 B70 上跑。"),
+    (("数据", "采集", "示范", "遥操作", "训练"), "数据全部是我们用 VR 遥操作采的。第一版四百五十三条，只用右手。第三版二百零七条，右手九十五条，左手一百一十二条，按找、下、夹、移四步筛过。"),
+    (("版本", "V1", "V2", "V3", "几版"), "一共四个版本。派零点五官方底座。V1 只会右手。V2 左右手都会，按指令选手。V3 在 V2 基础上加了数据，并修掉了闲手被乱指挥的问题。三个版本都从同一个底座微调。"),
+    (("左臂", "掉", "排障", "问题", "踩坑", "bug"), "真机上出现过右手抓、左臂往下掉。我们回数据里查，发现录右手时，闲着的左臂记录的指令和真实位置差了大约零点八弧度，模型把它学进去了。修法是数据里把闲手的指令改成真实位置重新训练，部署时让不抓的手保持原位。"),
+    (("导航", "底盘", "里程计", "点位", "定位", "误差"), "底盘用三个全向轮，位置靠轮子里程计算。我们遥操作把关键点位走一遍，按手柄记录下来，机器人就按这些点位行驶。全程面朝墙，只平移不转身。到红区桌前，再用头部相机看沙包的位置做微调。"),
+    (("安全", "急停", "确认", "保护"), "安全上有三层。会动的指令必须先确认，现场要有人守急停。速度有上限，看不到沙包或者数据断了就停车。说停，不需要确认，立即生效。"),
+    (("算力", "B70", "推理", "延迟", "英特尔", "Intel"), "模型不装在机器人上。机器人只发画面、执行指令，模型在本地的英特尔 B70 显卡上推理，训练在云端完成。"),
+    (("成功率", "效果", "准不准", "多少次"), "实话说，抓取成功率我们还没有做成规模的统计，结果以现场演示为准。"),
+    (("团队", "队伍", "几个人", "谁做的"), "我们是 Adam2.0 队，一共六个人，来自怀客松二零二六旷维杯具身智能赛道。"),
+]
 VOICE_WAIT_S = 15
 _voice = {"pending": None, "t": 0, "log": collections.deque(maxlen=30)}
 
@@ -257,7 +273,12 @@ def voice_op(text, who):
                 return {"say": voice_say("机器人没有连上，不能执行。请先检查连接。"), "action": None}
             _voice["pending"] = (cmd, arg, name); _voice["t"] = time.time()
             return {"say": voice_say(f"将要执行{name}，机器人会运动。请确认急停有人守着，然后说确认。", "ask"), "action": "ask", "pending": name}
-    return {"say": voice_say("没听懂。可以说：取沙包、巡航、抬手、放下手臂、检查连接、停。"), "action": None}
+    if any(k in t for k in ("演示", "视频", "看看效果", "放电影", "放一下")):
+        return {"say": voice_say("好，给你看两段真机演示，八倍速播放。左边是持物搬运，右边是空手出发、取物后搬运。", "kb"), "action": "video"}
+    for keys, ans in KB:
+        if any(k.lower() in t.lower() for k in keys):
+            return {"say": voice_say(ans, "kb"), "action": "kb"}
+    return {"say": voice_say("这个我还不会。你可以问我项目的事，比如赛题、做法、模型、数据；也可以让我指挥机器人：取沙包、巡航、抬手、放下手臂、检查连接、停。"), "action": None}
 
 
 _train = {"t": 0, "d": {}}
@@ -319,6 +340,9 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/index.html"):
             return self.send(200, open(os.path.join(HERE, "index.html"), "rb").read(), "text/html; charset=utf-8")
+        if self.path.startswith("/media/") and self.path.split("/")[-1] in ("demo01_8x.mp4", "demo02_8x.mp4", "demo01.jpg", "demo02.jpg"):
+            f = self.path.split("/")[-1]
+            return self.send(200, open(os.path.join(HERE, "media", f), "rb").read(), "video/mp4" if f.endswith("mp4") else "image/jpeg")
         if self.path.startswith("/assistant"):
             return self.send(200, open(os.path.join(HERE, "assistant.html"), "rb").read(), "text/html; charset=utf-8")
         if not self.authed():

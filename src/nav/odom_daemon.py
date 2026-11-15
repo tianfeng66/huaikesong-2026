@@ -38,6 +38,16 @@ def main():
             s["pose"] = s["pose"] + np.array([c * b[0] - sn * b[1], sn * b[0] + c * b[1], b[2]]); s["moved"] += float(np.hypot(b[0], b[1]))
         s["last"] = p
     node.create_subscription(JointState, "/chassis/joint_states", cb, 50)
+    arm = {"l": None, "r": None, "gl": None, "gr": None, "t": 0.0}     # arm joint angles, only relayed to the panel's 3D view
+
+    def arm_cb(key, n):
+        def f(m):
+            if len(m.position) >= n: arm[key] = [round(float(x), 3) for x in m.position[:n]]; arm["t"] = time.time()
+        return f
+    node.create_subscription(JointState, "/left_arm/joint_states", arm_cb("l", 7), 5)
+    node.create_subscription(JointState, "/right_arm/joint_states", arm_cb("r", 7), 5)
+    node.create_subscription(JointState, "/left_gripper/joint_states", arm_cb("gl", 1), 5)
+    node.create_subscription(JointState, "/right_gripper/joint_states", arm_cb("gr", 1), 5)
     joy = {"prev": None, "x": 0, "y": 0}
 
     def joy_cb(m):                      # left controller: buttons[2] = X, buttons[3] = Y (same as the recording platform)
@@ -91,7 +101,9 @@ def main():
         tmp = STATE.with_suffix(".tmp")
         json.dump({"src": "odom", "right_m": float(s["pose"][0]), "forward_m": float(s["pose"][1]), "heading_rad": float(s["pose"][2]),
                    "known": s["known"], "epoch": now, "enc_age": round(now - s["t"], 2) if s["t"] else None,
-                   "speed_cm_s": round(speed * 100, 1), "at": time.strftime("%H:%M:%S")}, open(tmp, "w"))
+                   "speed_cm_s": round(speed * 100, 1), "at": time.strftime("%H:%M:%S"),
+                   "arm_l": arm["l"], "arm_r": arm["r"], "grip_l": (arm["gl"] or [0])[0], "grip_r": (arm["gr"] or [0])[0],
+                   "arm_age": round(now - arm["t"], 2) if arm["t"] else None}, open(tmp, "w"))
         os.replace(tmp, STATE); my_mtime = STATE.stat().st_mtime; wrote = now
 
 
