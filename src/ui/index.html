@@ -30,6 +30,9 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="row"><input id="key" type="password" placeholder="口令" style="flex:1"><select id="who"><option>吕志远</option><option>李利伟</option><option>田丰</option><option>梁峥</option><option>ktz03</option><option>唐连杰</option></select></div>
 <p><button class="pri" onclick="enter()">进入</button> <span id="gerr" class="bad"></span></p></div>
 <main id="app" hidden>
+<div class="card" style="border-color:#93c5fd"><h2>语音控制 <span class="mut">会动的指令先复述，说“确认”才执行；说“停”立即停</span></h2>
+<div class="row"><input id="vtext" placeholder="说或输入：取沙包 / 巡航 / 抬手 / 放下手臂 / 检查连接 / 停" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')voice()"><button class="pri" onclick="voice()">发送</button><button id="vmic" onclick="mic()">🎤 按一下说话</button><button onclick="voice('确认')">确认</button><button onclick="voice('取消')">取消</button></div>
+<div id="vlog" class="mut" style="margin-top:8px;max-height:120px;overflow:auto"></div></div>
 <div class="card" id="mapcard" style="background:var(--card)"><h2>实时地图 <button onclick="mapFull()" style="float:right;min-height:30px;padding:3px 12px">全屏</button></h2><div class="mut" id="mapinfo" style="margin:-4px 0 8px"></div>
 <svg id="map" viewBox="-560 -410 1120 680" onclick="mapClick(event)" style="width:100%;height:auto;max-height:86vh;border:1px solid var(--line);border-radius:8px;cursor:crosshair;display:block"></svg>
 <p class="mut" style="margin:8px 0 0">自己画的场地图，网格每格 50 厘米，数字是厘米。蓝色是桌子，彩色框是三个区，灰线是地上的胶带记号，十字圆圈是点位。梯形是机器人的底盘（宽的一头是车头，黑三角指向车头方向），虚线弧是手臂大约能够到的范围，橙色虚线是走过的轨迹。点地图任意位置可以读坐标。</p></div>
@@ -175,6 +178,9 @@ function drawCalib(c,wps){if(!c)return;const V=c.vr;voiceCalib(V);$('vrstat').in
  for(const [id] of EYE){const el=$('eye_'+id);if(el&&document.activeElement!==el)el.value=e[id]||'未测'}
  const n=$('calibnotes');if(document.activeElement!==n)n.value=c.notes||''}
 async function run(cmd,arg,guarded){const {status,j}=await api('/api/run',{cmd,arg,guarded:!!guarded});if(status!=200)toast(j.msg||'失败');tick()}
+async function voice(t){t=t||$('vtext').value;if(!t)return;$('vtext').value='';const {j}=await api('/api/voice',{text:t});if(j.say){try{const u=new SpeechSynthesisUtterance(j.say);u.lang='zh-CN';speechSynthesis.speak(u)}catch(e){}}
+ $('vlog').innerHTML=(j.history||[]).map(h=>`<div>${h.at} ${h.status==='heard'?'🧑 ':'🤖 '}${h.text.replace(/</g,'&lt;')}</div>`).join('');$('vlog').scrollTop=1e6;tick()}
+function mic(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){toast('这个浏览器不支持网页收音，请打字，或用队友的语音程序');return}const r=new R();r.lang='zh-CN';r.interimResults=false;$('vmic').textContent='🎤 正在听…';r.onresult=e=>voice(e.results[0][0].transcript);r.onerror=e=>toast('收音失败：'+e.error+'（可改用打字）');r.onend=()=>{$('vmic').textContent='🎤 按一下说话'};r.start()}
 function jogb(arg){if(!$('jg').checked){toast('先勾选「急停有人守着」');return}run('navjog',arg,true)}
 function move(cmd,arg){const hn={right:'右手',left:'左手',auto:'自动选手',v1:'v1 旧模型',zero:'官方 zero.py 零位',down:'完全放下'};const names={servoact:'视觉微调：底盘会慢速挪动（最快 3 cm/s，最多 20 秒）',replay:'回放昨晚动作',pose:'手臂到起始姿态（'+(hn[arg]||'')+'）',run:'模型抓取 '+String(arg||'').split(':')[0]+' 秒（'+(hn[String(arg||'').split(':')[1]]||'')+'）',navgo:'底盘开到 '+(arg||''),cruise:'底盘巡航 '+(arg||1)+' 轮：车会自己在各点位之间行驶，全程约 2–3 分钟一轮',fullrun:'全流程 '+String(arg||'').split(':')[0]+' 轮（'+(hn[String(arg||'').split(':')[1]]||'')+'）：底盘和手臂都会动'};$('dt').textContent='机器人将会运动';$('dm').textContent='即将执行：'+names[cmd];$('dg').checked=false;$('dok').onclick=()=>{if(!$('dg').checked){toast('请先勾选确认');return}$('dlg').close();run(cmd,arg,true)};$('dlg').showModal()}
 async function stopAll(){await api('/api/stop',{});tick()}

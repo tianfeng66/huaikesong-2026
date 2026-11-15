@@ -203,6 +203,63 @@ def halt(who):
     return 200, "已发送停止"
 
 
+# ---- voice control: text in (from any speech recogniser or the page), one confirmed command out ----
+VOICE_INTENTS = [   # (keywords, command, arg, spoken name, moves?)
+    (("全流程", "取沙包", "拿沙包", "取物", "开始任务", "执行任务", "去红区"), "fullrun", "1:right", "全流程取物", True),
+    (("巡航", "走一圈", "底盘测试"), "cruise", "1", "底盘巡航", True),
+    (("放下手臂", "手臂放下", "放下手", "收手"), "pose", "down", "手臂完全放下", True),
+    (("抬手", "举手", "起始姿态", "准备姿态"), "pose", "right", "抬手到起始姿态", True),
+    (("检查连接", "连接状态", "设备状态", "在线吗"), "link", None, "检查连接", False),
+]
+VOICE_STOP = ("停", "别动", "急停", "站住", "取消任务")
+VOICE_YES = ("确认", "可以", "执行", "好的", "是的")
+VOICE_NO = ("取消", "不要", "算了", "不执行")
+VOICE_WAIT_S = 15
+_voice = {"pending": None, "t": 0, "log": collections.deque(maxlen=30)}
+
+
+def voice_say(text, status="voice"):
+    """Reply goes to the page and to the same speech file the mission uses, so the TTS service reads it out."""
+    _voice["log"].append({"at": time.strftime("%H:%M:%S"), "text": text, "status": status})
+    try:
+        with open(os.path.join(HERE, "mission_speech.jsonl"), "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"seq": int(time.time() * 1000), "ts": time.time(), "at": time.strftime("%H:%M:%S"), "text": text, "step": None, "status": status}, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+    return text
+
+
+def voice_op(text, who):
+    """Stop is immediate. Anything that moves the robot is repeated back and only runs after a spoken/typed confirmation within 15 s."""
+    t = str(text or "").strip().replace(" ", "")[:60]
+    _voice["log"].append({"at": time.strftime("%H:%M:%S"), "text": t, "status": "heard"})
+    log(f"[语音] {who}：{t}")
+    if not t:
+        return {"say": "", "action": None}
+    if any(k in t for k in VOICE_STOP) and not any(k in t for k in ("停留", "停多久")):
+        _voice["pending"] = None; halt(who + "(语音)")
+        return {"say": voice_say("已停止。", "stop"), "action": "stop"}
+    pend = _voice["pending"] if time.time() - _voice["t"] <= VOICE_WAIT_S else None
+    if pend and any(k in t for k in VOICE_NO):
+        _voice["pending"] = None
+        return {"say": voice_say("已取消。"), "action": "cancel"}
+    if pend and any(k in t for k in VOICE_YES):
+        _voice["pending"] = None
+        code, msg = start(pend[0], pend[1], who + "(语音)", True)
+        return {"say": voice_say(f"开始执行{pend[2]}。" if code == 200 else f"没有执行：{msg}"), "action": pend[0] if code == 200 else None}
+    for keys, cmd, arg, name, moves in VOICE_INTENTS:
+        if any(k in t for k in keys):
+            if not moves:
+                code, msg = start(cmd, arg, who + "(语音)", False)
+                return {"say": voice_say(f"正在{name}。" if code == 200 else f"没有执行：{msg}"), "action": cmd if code == 200 else None}
+            q = quick()
+            if not (q.get("robot") and q.get("data_age") is not None and q["data_age"] < 2):
+                return {"say": voice_say("机器人没有连上，不能执行。请先检查连接。"), "action": None}
+            _voice["pending"] = (cmd, arg, name); _voice["t"] = time.time()
+            return {"say": voice_say(f"将要执行{name}，机器人会运动。请确认急停有人守着，然后说确认。", "ask"), "action": "ask", "pending": name}
+    return {"say": voice_say("没听懂。可以说：取沙包、巡航、抬手、放下手臂、检查连接、停。"), "action": None}
+
+
 _train = {"t": 0, "d": {}}
 A100 = ["ssh", "-i", "/root/adam-data/.k/team_key", "-p", "20102", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "StrictHostKeyChecking=accept-new",
         "-o", "UserKnownHostsFile=/dev/null", "-o", "LogLevel=ERROR", "root@120.92.140.190"]
@@ -305,6 +362,8 @@ class H(BaseHTTPRequestHandler):
         if self.path == "/api/run":
             code, msg = start(str(body.get("cmd")), body.get("arg"), who, bool(body.get("guarded")))
             return self.send(code, {"ok": code == 200, "msg": msg})
+        if self.path == "/api/voice":
+            return self.send(200, dict(voice_op(body.get("text"), who), ok=True, history=list(_voice["log"])[-8:]))
         if self.path == "/api/stop":
             code, msg = halt(who)
             return self.send(code, {"ok": True, "msg": msg})
