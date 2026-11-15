@@ -24,7 +24,7 @@ CMDS = {  # name -> (argv builder, moves robot?, label)
     "check": (lambda a: [ADAM, "check"], False, "上机前检查"),
     "watch": (lambda a: [ADAM, "watch", str(min(max(int(a or 20), 5), 120))], False, "看沙包（只看不动）"),
     "replay": (lambda a: [ADAM, "replay"], True, "回放昨晚动作"),
-    "pose": (lambda a: [ADAM, "pose"] + ([a] if a in ("right", "left") else []), True, "手臂到起始姿态"),
+    "pose": (lambda a: [ADAM, "pose"] + ([a] if a in ("right", "left", "zero") else []), True, "手臂到起始姿态"),
     "navwhere": (lambda a: [ADAM, "nav", "where"], False, "底盘：现在在哪"),
     "navreset": (lambda a: [ADAM, "nav", "reset", wp(a)], False, "底盘：设定当前位置"),
     "navplan": (lambda a: [ADAM, "nav", "plan", wp(a)], False, "底盘：预览路线"),

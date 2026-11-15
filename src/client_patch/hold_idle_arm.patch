@@ -1,0 +1,122 @@
+--- ros2_interface.py.bak_hold	2026-11-15 12:27:51.796603648 +0000
++++ ros2_interface.py	2026-11-15 12:41:48.000000000 +0000
+@@ -33,6 +33,14 @@
+ import numpy as np
+ import rclpy
+ import yaml
++
++from examples.teleavatar_v2.arm_hold import (
++    LEFT_ARM_HALF_RAISED,
++    LEFT_ARM_HOLD_RAMP_SECONDS,
++    apply_left_pose,
++    capture_left_pose,
++    ramp_left_pose,
++)
+ from rclpy.duration import Duration
+ from rclpy.node import Node
+ from sensor_msgs.msg import JointState
+@@ -103,6 +111,7 @@
+         control_frequency: float = 30.0,
+         interp_frequency: float = 200.0,
+         interpolate: bool = True,
++        freeze_left_arm: bool = False,
+         enable_chassis: bool = False,
+         chassis_max_velocity: Sequence[float] = DEFAULT_CHASSIS_MAX_VELOCITY,
+         chassis_cmd_timeout: float = DEFAULT_CHASSIS_CMD_TIMEOUT,
+@@ -120,6 +129,10 @@
+         # ~45 fps, joint states ~100 Hz): get_observation returns None
+         # instead of the frozen last sample.
+         self.sensor_timeout = sensor_timeout
++        self._freeze_left_arm = freeze_left_arm
++        self._left_hold_start: Optional[np.ndarray] = None
++        self._left_hold_target: Optional[np.ndarray] = None
++        self._left_hold_t0: Optional[float] = None
+         self._enable_chassis = enable_chassis
+         self._chassis_max, self._chassis_cmd_timeout = chassis_limits(chassis_max_velocity, chassis_cmd_timeout)
+         # Chassis command state, shared by the main thread (publish_action, stop) and the executor's threads (the
+@@ -185,6 +198,11 @@
+         self._have_target = False
+         self._enable_counter = 0
+         self._published_once = False   # so the log shows exactly when the arm is first commanded
++        if self._freeze_left_arm:
++            self.logger.info(
++                f"Left-arm freeze ON: ramping for {LEFT_ARM_HOLD_RAMP_SECONDS:g} s to the half-raised pose; policy "
++                "left-arm and left-gripper commands will be ignored"
++            )
+         if self._interpolate:
+             self._interp_timer = self.create_timer(self._interp_period, self._interp_publish)
+             self.logger.info(
+@@ -421,6 +439,14 @@
+ 
+         arm14 = np.concatenate([actions[0:7], actions[8:15]]).astype(np.float64)
+         grip2 = np.array([actions[7], actions[15]], dtype=np.float64)
++        if self._freeze_left_arm:
++            arm14 = self._with_frozen_left_arm(arm14)
++            if arm14 is None:
++                self.logger.error(
++                    "Left arm cannot be frozen because no measured arm pose is available; action not published",
++                    throttle_duration_sec=1.0,
++                )
++                return
+         chassis_vel = np.asarray(actions[16:19], dtype=np.float64) if self._enable_chassis else None
+         if not self._interpolate:
+             self._publish_cmd(arm14, grip2)
+@@ -438,6 +464,41 @@
+             self._have_target = True
+         self._command_chassis(chassis_vel)
+ 
++    def _with_frozen_left_arm(self, arm14: np.ndarray) -> Optional[np.ndarray]:
++        """Replace the policy's left-arm target with a safe ramp to the fixed half-raised pose.
++
++        Both endpoints are clamped to the configured software limits. The first action starts a five-second ramp from
++        the measured pose; every later frame advances that ramp, then holds the final target.
++        """
++        if self._left_hold_start is None:
++            measured = self._current_arm_positions()
++            if measured is None:
++                return None
++            start = capture_left_pose(measured, self.joint_lower["left_arm"], self.joint_upper["left_arm"])
++            target = np.clip(
++                LEFT_ARM_HALF_RAISED,
++                self.joint_lower["left_arm"],
++                self.joint_upper["left_arm"],
++            )
++            # Preserve the existing warning when a measured startup pose is outside the configured software limits.
++            self._clamp_arm_cmd("left_arm", measured[0:7])
++            self._left_hold_start = start
++            self._left_hold_target = target
++            self._left_hold_t0 = time.monotonic()
++            self.logger.info(
++                "Left arm moving to half-raised hold pose ["
++                + ", ".join(f"{value:.4f}" for value in target)
++                + f"] over {LEFT_ARM_HOLD_RAMP_SECONDS:g} s"
++            )
++        elapsed = time.monotonic() - self._left_hold_t0
++        held_left = ramp_left_pose(
++            self._left_hold_start,
++            self._left_hold_target,
++            elapsed,
++            LEFT_ARM_HOLD_RAMP_SECONDS,
++        )
++        return apply_left_pose(arm14, held_left)
++
+     def stop(self) -> bool:
+         """Command zero chassis velocity and confirm it: the first step of the teardown, before the video, the executor
+         and the node go (TeleavatarEnvironment.close() calls it; destroy_node() calls it if nothing has). From the
+@@ -592,10 +653,12 @@
+         right_arm_msg.effort = np.zeros(7).tolist()
+         self.action_publishers['right_arm'].publish(right_arm_msg)
+ 
+-        # grippers: effort -> [0, 1] trigger
+-        left_gripper_msg = Float32()
+-        left_gripper_msg.data = self._gripper_trigger(float(grip2[0]))
+-        self.action_publishers['left_gripper'].publish(left_gripper_msg)
++        # grippers: effort -> [0, 1] trigger. In left-arm freeze mode, do not let the policy change the left gripper;
++        # the platform keeps its existing gripper target.
++        if not self._freeze_left_arm:
++            left_gripper_msg = Float32()
++            left_gripper_msg.data = self._gripper_trigger(float(grip2[0]))
++            self.action_publishers['left_gripper'].publish(left_gripper_msg)
+ 
+         right_gripper_msg = Float32()
+         right_gripper_msg.data = self._gripper_trigger(float(grip2[1]))
