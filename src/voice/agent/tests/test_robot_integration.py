@@ -306,7 +306,7 @@ def test_wake_gate_echo_guard_and_remote_cmd():
         wake_words="你好小B",
     )
     assert "agent_config.json" in cmd
-    assert "B70_VOICE_DENOISE=0" in cmd
+    assert "B70_VOICE_DENOISE=1" in cmd
     assert "B70_ROBOT_API=1" in cmd
     assert "B70_ROBOT_DRY_RUN=1" in cmd
     assert "B70_WAKE_WORDS=" in cmd

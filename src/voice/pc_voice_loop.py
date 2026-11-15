@@ -39,12 +39,12 @@ def build_remote_command(
     ui_url: str = "http://127.0.0.1:18790",
 ) -> str:
     cfg = f"{RELEASE}/agent/agent_config.json"
-    llm_url = "http://127.0.0.1:18139/v1/chat/completions"
+    llm_url = "http://127.0.0.1:18150/v1/chat/completions"
 
     env_parts = [
         f"B70_AGENT_CONFIG={shlex.quote(cfg)}",
         f"B70_VOICE_LLM_URL={shlex.quote(llm_url)}",
-        "B70_VOICE_DENOISE=0",
+        "B70_VOICE_DENOISE=1",
         "B70_SESSION_ID=pc-loop",
         f"B70_UI_URL={shlex.quote(ui_url)}",
         f"B70_ROBOT_GUARDED={'1' if guarded else '0'}",

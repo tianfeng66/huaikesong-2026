@@ -25,20 +25,20 @@ DELIVER_PATTERNS = (
 SANDBAG_ALIASES = ("沙包", "下包", "杀包", "砂包", "傻包", "茶包", "沙堡", "叉包")
 MOTION_PATTERN = re.compile(
     r"停下来|别动|向前|向后|左转|右转|抓住|松开|放下|拿起|移动|走过去"
-    r"|巡航|去起点|回起点|去绿区|去红区|去黄区|去洗消区|去原点|去抬手位|去远位|P[0-5]"
-    r"|从黄区回去|继续执行|继续任务|接着跑|从第\d+步继续"
+    r"|巡航|去起点|回起点|去绿区|去红区|去黄区|去航区|去皇区|去洗消区|去原点|去抬手位|去远位|P[0-5]"
+    r"|从[黄航皇王]区回去|继续执行|继续任务|接着跑|从第\d+步继续"
     r"|设为起点|设定.*位置|重置.*位置|切换.*模型|V[123]模型"
     r"|起始姿态|抬手准备|手臂准备|手臂归位|启动客户端|上机检查|看沙包|检查夹爪|回放动作"
 )
 ROBOT_STOP_PATTERN = re.compile(
-    r"快停下来|停下来|快停下|停下|取消任务|中止任务|紧急停止|急停|停止运行|停止执行|别动|^(?:请)?(?:停止|取消|中止)(?:吧|呀)?$"
+    r"快停下来|可停下来|停下来|快停下|停下|取消任务|中止任务|紧急停止|急停|停止运行|停止执行|别动|^(?:请)?(?:停止|取消|中止)(?:吧|呀)?$"
 )
 STRICT_STOP_PHRASE_PATTERN = re.compile(
-    r"快停下来|停下来|快停下|停下|停止|别动|急停|取消任务|中止任务"
+    r"快停下来|可停下来|停下来|快停下|停下|停止|别动|急停|取消任务|中止任务"
 )
 XIAOB_STOP_ALIASES = (
     "小b", "小v", "小p", "小比", "小毕", "小笔",
-    "小币", "小必", "小壁", "小逼", "小鼻", "小臂", "小贝", "小弟",
+    "小币", "小必", "小壁", "小逼", "小鼻", "小臂", "小贝", "小弟", "小米",
 )
 NEGATION_PREFIX = re.compile(r"不要|别去|别拿|别递|别抓|别放|别启动|别执行|不用|先别|不想要")
 NEGATION_TARGET = re.compile(
@@ -114,11 +114,11 @@ def _parse_motion_command(text: str) -> tuple[str, str, str] | None:
     if m_step:
         step = min(max(int(m_step.group(1)), 1), 18)
         return ("resume", f"{step}:{_detect_hand(text)}", f"收到，从第{step}步继续执行。")
-    if re.search(r"从黄区回去|继续执行|继续任务|接着跑", text):
+    if re.search(r"从[黄航皇王]区回去|继续执行|继续任务|接着跑", text):
         return ("resume", f"13:{_detect_hand(text)}", "收到，开始从黄区返回绿区并回起点。")
     if re.search(r"设为起点|设定.*起点|重置.*起点", text):
         return ("navreset", "P0", "收到，已把当前位置设为P0起点。")
-    if re.search(r"设为黄区|设为原点|重置.*黄区", text):
+    if re.search(r"设为[黄航皇]区|设为原点|重置.*[黄航皇]区", text):
         return ("navreset", "P5", "收到，已把当前位置设为黄区原点。")
     m_model = re.search(r"切换.*V([123])|V([123])模型", text, re.IGNORECASE)
     if m_model:
@@ -138,7 +138,7 @@ def _parse_motion_command(text: str) -> tuple[str, str, str] | None:
         return ("navgo", "P1", "收到，正在前往抬手位。")
     if re.search(r"绿区|P2", text, re.IGNORECASE):
         return ("navgo", "P2", "收到，正在前往绿区工作位。")
-    if re.search(r"黄区|洗消区|原点|P5", text, re.IGNORECASE):
+    if re.search(r"[黄航皇]区|洗消区|原点|P5", text, re.IGNORECASE):
         return ("navgo", "P5", "收到，正在前往黄区原点。")
     if re.search(r"起始姿态|抬手准备|手臂准备|手臂归位", text):
         hand = "zero" if "归位" in text or "回零" in text else _detect_hand(text)

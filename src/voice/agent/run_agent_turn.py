@@ -211,7 +211,7 @@ def main() -> None:
         "B70_VOICE_ASR_SCRIPT", f"{root}/robot_audio_backend.dialogue.py"
     )
     endpoint = os.environ.get(
-        "B70_VOICE_LLM_URL", "http://127.0.0.1:18139/v1/chat/completions"
+        "B70_VOICE_LLM_URL", "http://127.0.0.1:18150/v1/chat/completions"
     )
     url = urlsplit(endpoint)
     if url.scheme != "http" or url.hostname not in {"127.0.0.1", "localhost", "::1"}:

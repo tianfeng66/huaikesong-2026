@@ -41,7 +41,7 @@ class WakeGate:
 
     _XIAOB_ALIASES = (
         "小b", "小v", "小p", "小比", "小毕", "小笔",
-        "小币", "小必", "小壁", "小逼", "小鼻", "小臂", "小贝", "小弟",
+        "小币", "小必", "小壁", "小逼", "小鼻", "小臂", "小贝", "小弟", "小米",
     )
 
     def __init__(self, words_csv: str = "", window_s: float = 12.0) -> None:
@@ -196,7 +196,7 @@ def main() -> None:
         "B70_VOICE_ASR_SCRIPT", f"{root}/robot_audio_backend.dialogue.py"
     )
     endpoint = os.environ.get(
-        "B70_VOICE_LLM_URL", "http://127.0.0.1:18139/v1/chat/completions"
+        "B70_VOICE_LLM_URL", "http://127.0.0.1:18150/v1/chat/completions"
     )
     url = urlsplit(endpoint)
     if url.scheme != "http" or url.hostname not in {"127.0.0.1", "localhost", "::1"}:
@@ -218,7 +218,7 @@ def main() -> None:
         ROBOT_AUDIO_SILENCE_SECONDS=os.environ.get(
             "B70_VOICE_SILENCE_SECONDS", "0.45"
         ),
-        ROBOT_AUDIO_DENOISE=os.environ.get("B70_VOICE_DENOISE", "0"),
+        ROBOT_AUDIO_DENOISE=os.environ.get("B70_VOICE_DENOISE", "1"),
     )
 
     wake_gate = WakeGate(

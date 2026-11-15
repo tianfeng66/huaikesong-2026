@@ -34,11 +34,11 @@ def build_agent(
     chat_cfg = cfg.get("chat", {})
     endpoint = os.environ.get(
         "B70_VOICE_LLM_URL",
-        chat_cfg.get("endpoint", "http://127.0.0.1:18139/v1/chat/completions"),
+        chat_cfg.get("endpoint", "http://127.0.0.1:18150/v1/chat/completions"),
     )
     chat = ChatClient(
         endpoint,
-        chat_cfg.get("model", "deepseek-local"),
+        chat_cfg.get("model", "huanhuan-1.8b"),
         memory,
         temperature=float(chat_cfg.get("temperature", 0.6)),
         top_p=float(chat_cfg.get("top_p", 0.9)),
