@@ -1,0 +1,25 @@
+{
+  "scope": "pure_simulation_training_platform",
+  "engine": "MuJoCo 4.0.1",
+  "hardware_mode": "cpu",
+  "real_robot_claim": false,
+  "camera_calibration_claim": false,
+  "task": "two_finger_grasp_lift_transfer_release",
+  "required_gates": {
+    "physics": "qualified_scene has no penetration over full rollout and no solver warnings",
+    "task": "free object is contacted bilaterally, lifted >= 0.05 m, transported >= 0.25 m, released onto target, remains stable for >= 2 s",
+    "learning": "frozen policy beats zero_action and scripted-controller baselines on held-out seeds",
+    "data": "official LeRobot reader loads images, state and action with verified timestamps",
+    "visual": "all training observations pass visibility and image-integrity checks",
+    "reproducibility": "scene, environment, normalization and dataset hashes are stored"
+  },
+  "current_evidence": {
+    "scripted_task": "passed for slotted fixture with idealized planar base",
+    "perturbed_scripted_task": "20/20 passed after contact-parameter refinement",
+    "lerobot_roundtrip": "passed for 180 frames",
+    "ppo_locked_reach": "22/100 held-out success; not admitted as grasp-transfer policy",
+    "learned_grasp_transfer": "not yet demonstrated",
+    "real_robot_validation": "not available"
+  },
+  "admission_status": "blocked_until_learning_gate"
+}

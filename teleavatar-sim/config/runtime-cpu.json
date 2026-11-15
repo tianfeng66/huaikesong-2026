@@ -1,0 +1,23 @@
+{
+  "backend": "mujoco_cpu",
+  "physics_device": "cpu",
+  "policy_device": "cpu",
+  "cuda_required": false,
+  "virtual_vram_emulated": false,
+  "initial_parallel_environments": 1,
+  "initial_observation_mode": "proprioception",
+  "render_during_training": false,
+  "physics_timestep_seconds": 0.002,
+  "control_timestep_seconds": 0.02,
+  "status": "proposed_configuration_not_yet_wired_to_training",
+  "qualification_required": true,
+  "real_robot_connection": false,
+  "benchmark": {
+    "scene": "outputs/scene-v2.xml",
+    "steps": 5000,
+    "wall_seconds": 2.771,
+    "sim_seconds": 10.0,
+    "real_time_factor": 3.61,
+    "scope": "unqualified diagnostic baseline only, not RL throughput"
+  }
+}
