@@ -422,6 +422,8 @@ def voice_op(text, who):
                 return {"say": voice_say("好的，去取沙包。请确认急停有人守着，然后告诉我：用操作票模式，还是展示模式？操作票模式每个关键步骤都先问你。", "ask"), "action": "ask", "pending": "取沙包：选择模式"}
             _voice["pending"] = (cmd, arg, name); _voice["t"] = time.time()
             return {"say": voice_say(f"将要执行{name}，机器人会运动。请确认急停有人守着，然后说确认。", "ask"), "action": "ask", "pending": name}
+    if any(k in t for k in ("讲解", "汇报", "技术报告", "路演", "幻灯", "ppt", "PPT", "讲一遍", "开始介绍")) and not running:
+        return {"say": "", "action": "slides"}             # the Adam page opens the slide deck and Adam narrates it
     if any(k in t for k in ("演示", "视频", "看看效果", "放电影", "放一下")):
         return {"say": voice_say("好，给你看两段真机演示，八倍速播放。左边是持物搬运，右边是空手出发、取物后搬运。", "kb"), "action": "video"}
     faq_load()
@@ -501,9 +503,14 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/index.html"):
             return self.send(200, open(os.path.join(HERE, "index.html"), "rb").read(), "text/html; charset=utf-8")
-        if self.path.startswith("/media/") and self.path.split("/")[-1] in ("demo01_8x.mp4", "demo02_8x.mp4", "demo01.jpg", "demo02.jpg"):
-            f = self.path.split("/")[-1]
-            return self.send(200, open(os.path.join(HERE, "media", f), "rb").read(), "video/mp4" if f.endswith("mp4") else "image/jpeg")
+        if self.path.startswith("/media/"):               # files of ui/media only (plain names, no sub-paths)
+            import re as _rm
+            f = self.path.split("?")[0].split("/")[-1]
+            if _rm.fullmatch(r"[A-Za-z0-9_.-]{1,60}\.(mp4|jpg|png|svg)", f) and os.path.exists(os.path.join(HERE, "media", f)):
+                return self.send(200, open(os.path.join(HERE, "media", f), "rb").read(), {"mp4": "video/mp4", "jpg": "image/jpeg", "png": "image/png", "svg": "image/svg+xml"}[f.rsplit(".", 1)[1]])
+            return self.send(404, {"error": "not found"})
+        if self.path.startswith("/slides"):
+            return self.send(200, open(os.path.join(HERE, "slides.html"), "rb").read(), "text/html; charset=utf-8")
         if self.path.startswith("/wiki"):
             return self.send(200, open(os.path.join(HERE, "wiki.html"), "rb").read(), "text/html; charset=utf-8")
         if self.path.startswith("/assistant"):

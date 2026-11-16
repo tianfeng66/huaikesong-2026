@@ -1,0 +1,170 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adam · 技术报告</title>
+<style>
+:root{--bg:#0f1b2d;--card:#182840;--ink:#eef3fb;--mut:#93a4bd;--line:#2a3d5c;--ok:#4ade80;--bad:#f87171;--ask:#fbbf24;--run:#60a5fa}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:#0a1322;color:var(--ink);font:26px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+#fit{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:0 0}
+.s{position:absolute;inset:0;padding:70px 90px 110px;display:none;flex-direction:column;background:radial-gradient(1100px 650px at 12% -8%,#1b3358 0%,transparent 60%),radial-gradient(900px 600px at 108% 112%,#14304a 0%,transparent 55%),var(--bg)}
+.s.on{display:flex}
+.k{color:var(--run);font-size:20px;letter-spacing:4px;font-weight:600;margin-bottom:10px}
+h1{font-size:64px;line-height:1.2;margin:0 0 18px;font-weight:700}h1 em{font-style:normal;color:var(--run)}
+.lead{font-size:28px;color:#c9d6ea;max-width:1100px}
+.grid{display:grid;gap:22px;margin-top:30px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.c{background:linear-gradient(180deg,rgba(30,48,78,.95),rgba(22,36,60,.95));border:1px solid var(--line);border-radius:20px;padding:24px 26px}
+.c h3{margin:0 0 8px;font-size:28px}.c p{margin:0;color:#c9d6ea;font-size:21px;line-height:1.5}
+.c .n{font-size:18px;color:var(--run);font-weight:700;letter-spacing:2px}
+.big{font-size:50px;white-space:nowrap;font-weight:700;line-height:1.1;color:#fff}.big small{font-size:24px;color:var(--mut);font-weight:400}
+.arrow{color:var(--ok)}
+.zone{display:flex;gap:14px;margin-top:26px}.zone div{flex:1;border-radius:16px;padding:16px 20px;font-size:22px;border:1px solid}
+.zr{background:#3b1418;border-color:#b91c1c}.zy{background:#3a2f0b;border-color:#ca8a04}.zg{background:#0f3320;border-color:#16a34a}
+.zone b{display:block;font-size:26px}
+.flow{display:grid;grid-template-columns:1fr;gap:14px;margin-top:26px}
+.fl{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.box{border-radius:16px;padding:16px 20px;border:1px solid var(--line);background:#14233a;text-align:center;font-size:22px}
+.box b{display:block;font-size:26px;margin-bottom:4px}.box.hi{border-color:var(--run);background:#172f55}.box.gr{border-color:#16a34a;background:#10301f}.box.ye{border-color:#ca8a04;background:#33290b}
+.dn{text-align:center;color:var(--mut);font-size:22px;line-height:1}
+video{height:600px;width:auto;max-width:100%;margin:0 auto;object-fit:cover}.lg .c{padding:34px 32px}.lg .c h3{font-size:34px}.lg .c p{font-size:26px}img.ph{width:100%}video,img.ph{border-radius:16px;background:#000;display:block}
+.cap{font-size:20px;color:var(--mut);margin-top:8px;text-align:center}
+img.fig{width:100%;border-radius:14px;background:#fff;display:block}
+table{border-collapse:collapse;width:100%;font-size:23px;margin-top:8px}td,th{border-bottom:1px solid var(--line);padding:12px 14px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:500;font-size:20px}table.sm{font-size:20px}table.sm td,table.sm th{padding:7px 14px}
+ul{margin:8px 0 0;padding-left:26px}li{margin:6px 0;font-size:24px;color:#dbe5f3}
+.foot{position:absolute;left:90px;right:90px;bottom:34px;display:flex;align-items:center;gap:16px;color:var(--mut);font-size:18px}
+/* player bar (outside the scaled stage) */
+#bar{position:fixed;left:0;right:0;bottom:0;height:6px;background:#0c1626}#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,var(--run));transition:width .4s}
+#ctl{position:fixed;right:14px;bottom:14px;display:flex;gap:8px;align-items:center;z-index:5;opacity:.92}
+#ctl button{border:1px solid var(--line);background:rgba(24,40,64,.92);color:var(--ink);border-radius:999px;padding:8px 16px;font:inherit;font-size:16px;cursor:pointer}
+#ctl button.pri{background:var(--run);color:#0f1b2d;border:none;font-weight:700}
+#ctl span{color:var(--mut);font-size:15px;min-width:92px;text-align:right}
+#sub{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;max-width:min(1100px,62vw);background:rgba(8,16,30,.82);border:1px solid var(--line);border-radius:14px;padding:8px 18px;font-size:17px;line-height:1.5;color:#dbe5f3;display:none;z-index:4}
+body.talk #sub{display:block}
+#gate{position:fixed;inset:0;display:none;place-items:center;background:#0a1322;z-index:9;font-size:18px}
+#gate div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;gap:8px}
+#gate input{font:inherit;background:#0f1b2d;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:8px 14px}
+</style></head><body>
+<div id="fit">
+
+<section class="s" data-say="各位老师好，我是 Adam，Adam2.0 队的小助手。接下来五分钟，由我来讲我们做了什么。一句话：替人进危险区，把东西取回来。有污染、有危险的地方，人不该进去。我们让这台机器人进去取，出来先洗消，再交给人。">
+ <div class="k">怀客松 2026「旷维杯」· 具身智能赛道 · ADAM2.0</div>
+ <div class="grid g2" style="align-items:center;flex:1;margin-top:0">
+  <div><h1>替人进危险区，<br><em>把东西取回来</em></h1>
+   <p class="lead">一台听指令干活的移动操作机器人：自己走过去，从杂物里抓起目标，按规定路线带回来。关键步骤先问人，人点头才继续。</p>
+   <div class="zone"><div class="zr"><b>红区</b>从干扰物中取沙包</div><div class="zy"><b>黄区</b>停 10–15 秒洗消</div><div class="zg"><b>绿区</b>放到桌上或交给人</div></div></div>
+  <div style="text-align:center"><img class="ph" src="/media/demo02.jpg" alt="" style="height:560px;width:auto;max-width:100%;object-fit:cover;margin:0 auto"><div class="cap">灵御 TA2 双臂机器人 · π0.5 模型 · Intel B70 本地推理</div></div>
+ </div>
+ <div class="foot">1 / 8 · 钩子</div>
+</section>
+
+<section class="s" data-say="这件事难在三个地方。第一，目标混在药瓶、水瓶中间，位置不固定。第二，官方相机没有深度信息，机器人看得见，却量不出远近。第三，关键动作不能让机器自己说了算。另外我们只有四十八小时，采不够让一个模型同时学会走和抓的数据。">
+ <div class="k">02 · 痛点</div><h1>难在哪：<em>三个难点，一个限制</em></h1>
+ <div class="grid g3 lg" style="margin-top:44px">
+  <div class="c"><div class="n">难点 1</div><h3>东西混在杂物里</h3><p>7 厘米的红色软沙包，旁边是药瓶、水瓶，位置随机。</p></div>
+  <div class="c"><div class="n">难点 2</div><h3>相机没有深度</h3><p>头部和手腕都是彩色相机，看得见，量不出远近。</p></div>
+  <div class="c"><div class="n">难点 3</div><h3>关键动作要人拍板</h3><p>进入、带回、交付，不能让机器自己说了算。</p></div>
+ </div>
+ <div class="c lg2" style="margin-top:30px;border-color:#ca8a04;background:#2a230c;padding:30px 32px"><h3 style="font-size:32px">限制：48 小时</h3><p style="font-size:25px">端到端模型要同时学会「走」和「抓」，示范得覆盖 站位 × 物体位置 × 手臂动作 的组合。48 小时采不够。</p></div>
+ <div class="foot">2 / 8 · 痛点</div>
+</section>
+
+<section class="s" data-say="我们的方案是手和腿分开管。手臂的伸、抓、抬、放，交给派零点五模型，它看着三路相机画面直接生成动作。底盘按提前标好的六个点位走，用轮子里程计算位置。流程程序把一趟任务拆成二十步，负责计时、重试和确认。这样，采来的示范全部用在抓取上，底盘一条示范都不需要。">
+ <div class="k">03 · 方案</div><h1>手和腿<em>分开管</em></h1>
+ <div class="flow">
+  <div class="box hi" style="max-width:760px;margin:0 auto;width:100%"><b>一句指令 → 任务编排（程序）</b>拆成 20 步 · 计时 · 重试 · 三次确认 · 断点续跑</div>
+  <div class="dn">▼　　　　　　　　▼　　　　　　　　▼</div>
+  <div class="fl">
+   <div class="box gr"><b>底盘：程序</b>6 个标定点位<br>轮子里程计闭环<br>不需要示范数据</div>
+   <div class="box ye"><b>桌前交接</b>头部相机找沙包<br>把车微调进<br>模型见过的位置</div>
+   <div class="box hi"><b>手臂：π0.5 模型</b>3 路相机 + 一句指令<br>→ 30 步动作，每秒 45 步<br>示范全部用在这里</div>
+  </div>
+  <div class="dn">▼</div>
+  <div class="box" style="max-width:760px;margin:0 auto;width:100%"><b>灵御 TA2 机器人</b>模型不装在机器人上：在旁边的 Intel B70 上推理，云端 4×A100 训练</div>
+ </div>
+ <div class="foot">3 / 8 · 方案</div>
+</section>
+
+<section class="s" data-say="这是两段现场实拍，八倍速，没有剪辑。左边，机器人夹着沙包在各区之间移动，全程没有掉。右边，它空手出发，到红区桌前，从水瓶旁边抓起沙包，再带着走。手臂的动作是模型生成的，底盘按程序点位行驶。">
+ <div class="k">04 · 演示</div><h1>看它<em>干活</em></h1>
+ <div class="grid g2" style="margin-top:6px;text-align:center">
+  <div><video muted loop playsinline preload="metadata" poster="/media/demo01.jpg" src="/media/demo01_8x.mp4"></video><div class="cap">持物搬运：夹着沙包在各区之间移动</div></div>
+  <div><video muted loop playsinline preload="metadata" poster="/media/demo02.jpg" src="/media/demo02_8x.mp4"></video><div class="cap">空手出发，取物后搬运</div></div>
+ </div>
+ <div class="foot">4 / 8 · 演示　·　8 倍速，未剪辑</div>
+</section>
+
+<section class="s" data-say="做法分四层。工程层，解决移动和抓取：六个点位，三版模型，数据全是自己遥操作采的。软件层，是人怎么指挥它：二十步流程，可以断点续跑，还有我，语音助手。科学层，是测过的数字和查出来的问题。应用层，是操作票：进红区前、夹住后、洗消后，我各问一次，没人回答各有默认做法。">
+ <div class="k">05 · 做法</div><h1>分<em>四层</em>来讲</h1>
+ <div class="grid g4">
+  <div class="c"><div class="n">01 工程层</div><h3>移动和抓取</h3><p>上肢、底盘解耦。6 个点位按键标定。三版模型：V1 右手 453 段，V2 双手，V3 207 段并修掉闲手问题。</p></div>
+  <div class="c"><div class="n">02 软件层</div><h3>怎么指挥它</h3><p>一趟拆成 20 步，没夹住重抓，可断点续跑。语音助手 Adam：会动的指令先复述，说「停」立即停。</p></div>
+  <div class="c"><div class="n">03 科学层</div><h3>数字和假设</h3><p>推理 187 → 98 ms。从数据里查出「闲手指令记错」并修正。还没验证的假设直接标出来。</p></div>
+  <div class="c"><div class="n">04 应用层</div><h3>操作票</h3><p>进红区前、夹住后、洗消后各问一次。借鉴电力行业：一项一项执行，一项一项确认。</p></div>
+ </div>
+ <table style="margin-top:22px"><tr><th>操作票三问</th><th>确认</th><th>不确认，或 30 秒没人答</th></tr>
+  <tr><td>进红区之前</td><td>进去</td><td>不进去，回起点</td></tr><tr><td>夹住沙包之后</td><td>带回</td><td>放回原处，洗消后返回</td></tr><tr><td>洗消之后</td><td>放桌面 / 交给人</td><td>默认放到桌面</td></tr></table>
+ <div class="foot">5 / 8 · 做法</div>
+</section>
+
+<section class="s" data-say="这些是测过的数字。在英特尔 B70 上，单次推理的中位数从一百八十七毫秒降到九十八毫秒，模型输出几乎不变。右手抓的时候左臂往下掉，这个问题我们从数据里查到原因，修正以后，离线对比闲手的偏离从十三度降到零点七度。沙包检出率百分之九十八点五。底盘走一圈回到原点，误差四点五厘米。">
+ <div class="k">06 · 证据</div><h1>测过的<em>数字</em></h1>
+ <div class="grid g4" style="margin-top:6px">
+  <div class="c"><div class="big">187 <span class="arrow">→</span> 98 <small>ms</small></div><p>B70 单次推理中位数，输出关节角相差 &lt; 0.06°</p></div>
+  <div class="c"><div class="big">13° <span class="arrow">→</span> 0.7°</div><p>闲手被指挥偏离的角度，V1 对 V3，离线 45 次预测</p></div>
+  <div class="c"><div class="big">98.5<small>%</small></div><p>红色沙包检出率，453 帧录制画面</p></div>
+  <div class="c"><div class="big">4.5 <small>cm</small></div><p>点位回环闭合误差，真机一圈约 6 米</p></div>
+ </div>
+ <div class="grid g2" style="margin-top:20px;align-items:start">
+  <div><img class="fig" src="/media/loss_v3_1116.png" alt="" style="height:290px;object-fit:contain"><div class="cap">V3 训练曲线：16000 步，4×A100</div></div>
+  <div><img class="fig" src="/media/field_measured_1116.png" alt="" style="height:290px;object-fit:contain"><div class="cap">场地与点位（卷尺实测）</div></div>
+ </div>
+ <div class="foot">6 / 8 · 证据　·　离线对比用的是训练过的画面，说明「学会了」，不是成功率</div>
+</section>
+
+<section class="s" data-say="也要如实说边界。抓取成功率，我们还没有成规模的统计。交到人手里的动作没有训练好，现在一律放到桌面。路线是固定的，没有做避障。推理优化只在第一版模型上验证过。下一步，先补交付动作，加上握稳才松爪的判断，再把能抓的范围扩大。">
+ <div class="k">07 · 边界</div><h1>如实说：<em>没做到的</em></h1>
+ <div class="grid g2" style="margin-top:8px">
+  <div class="c"><h3>现在的边界</h3><ul><li>抓取成功率：没有成规模的统计</li><li>人机交付：交到手里没训练好，现在放桌面</li><li>导航：路线固定，没有动态避障</li><li>推理优化：只在 V1 模型上验证过</li></ul></div>
+  <div class="c"><h3>下一步</h3><ul><li>训练交付动作，握稳才松爪（由程序判断）</li><li>对照实验：底盘停位与手臂起始姿态对齐后，抓取是否更稳</li><li>采更多位置的数据，扩大能抓的范围</li></ul></div>
+ </div>
+ <table class="sm" style="margin-top:14px"><tr><th>五道题</th><th>怎么做</th><th>做到哪</th></tr>
+  <tr><td>1 识别定位</td><td>头部相机对准，模型只抓沙包</td><td>检出 98.5%；成功率未统计</td></tr>
+  <tr><td>2 导航</td><td>标定点位 + 里程计，黄区计时 12 秒</td><td>回环误差 4.5 cm</td></tr>
+  <tr><td>3 抓取搬运</td><td>模型抓，程序确认夹住，限速搬运</td><td>有真机录像</td></tr>
+  <tr><td>4 长程任务</td><td>20 步流程，重抓，断点续跑</td><td>整趟真机走通过</td></tr>
+  <tr><td>5 人机交付</td><td>语音指令 + 三次确认</td><td>放桌面；递到手里未完成</td></tr></table>
+ <div class="foot">7 / 8 · 边界</div>
+</section>
+
+<section class="s" data-say="最后一句话：危险的地方我去，拍板的事你来。我们是 Adam2.0，六个人，四十八小时。接下来请看现场演示。各位老师有问题，可以问我的队友，也可以直接问我。谢谢。">
+ <div class="k">08 · 收尾</div>
+ <div class="grid g2" style="align-items:center;flex:1;margin-top:0">
+  <div><h1>危险的地方<em>它去</em>，<br>拍板的事<em>人来</em></h1>
+   <p class="lead">Adam2.0 · 6 人 · 48 小时<br>灵御 TA2 · π0.5 · Intel B70 · 4×A100</p>
+   <p class="lead" style="margin-top:22px;color:var(--ok)">接下来：现场演示。<br>有问题可以直接问 Adam。</p></div>
+  <div style="text-align:center"><img src="/media/qr.png" alt="" style="width:300px;height:300px;border-radius:18px;background:#fff;padding:14px;image-rendering:pixelated"><div class="cap">项目介绍页 · huaikesong.winnielyu.com</div></div>
+ </div>
+ <div class="foot">8 / 8 · 收尾</div>
+</section>
+
+</div>
+<div id="sub"></div>
+<div id="ctl"><span id="pg"></span><button onclick="go(-1)">◀</button><button onclick="go(1)">▶</button><button class="pri" id="auto" onclick="auto_()">▶ 让 Adam 讲</button><button onclick="fs()">⛶</button></div>
+<div id="bar"><i id="pb"></i></div>
+<div id="gate"><div><input id="key" type="password" placeholder="队伍口令"><button onclick="localStorage.setItem('adam_k',key.value);location.reload()">进入</button></div></div>
+<script>
+const $=id=>document.getElementById(id);const KEY=sessionStorage.getItem('k')||localStorage.getItem('adam_k')||'';
+const S=[...document.querySelectorAll('.s')];let cur=0,playing=false,audio=null,timer=null,token=0;
+function fit(){const k=Math.min(innerWidth/1600,innerHeight/900);$('fit').style.transform=`scale(${k}) translate(-50%,-50%)`}
+addEventListener('resize',fit);fit();
+function show(i){cur=Math.max(0,Math.min(S.length-1,i));S.forEach((s,k)=>{s.classList.toggle('on',k===cur);s.querySelectorAll('video').forEach(v=>{if(k===cur){v.currentTime=0;v.play().catch(()=>{})}else v.pause()})});$('pg').textContent=(cur+1)+' / '+S.length;$('pb').style.width=(100*(cur+1)/S.length)+'%'}
+function stopSound(){token++;if(audio){audio.pause();audio=null}clearTimeout(timer);document.body.classList.remove('talk')}
+function go(d){const was=playing;stopSound();show(cur+d);if(was)narrate()}
+async function narrate(){const my=++token,t=S[cur].dataset.say||'';$('sub').textContent=t;document.body.classList.add('talk');
+ const next=()=>{if(my!==token||!playing)return;if(cur<S.length-1){show(cur+1);narrate()}else{playing=false;$('auto').textContent='↺ 再讲一遍';document.body.classList.remove('talk')}};
+ try{const r=await fetch('/api/tts?text='+encodeURIComponent(t),{headers:{'X-Key':KEY}});if(my!==token)return;if(r.status===401){$('gate').style.display='grid';return}if(r.status!==200)throw 0;
+  const u=URL.createObjectURL(await r.blob());if(my!==token)return;audio=new Audio(u);audio.onended=()=>{URL.revokeObjectURL(u);timer=setTimeout(next,700)};await audio.play()}
+ catch(e){if(my!==token)return;timer=setTimeout(next,Math.max(6000,t.length*230))}}   // no voice available: stay on the slide for a reading time
+function auto_(){if(playing){playing=false;stopSound();$('auto').textContent='▶ 让 Adam 讲';return}playing=true;$('auto').textContent='⏸ 暂停';if(cur===S.length-1)show(0);narrate()}
+function fs(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='PageDown')go(1);else if(e.key==='ArrowLeft'||e.key==='PageUp')go(-1);else if(e.key===' '){e.preventDefault();auto_()}else if(e.key==='f'||e.key==='F')fs();else if(e.key==='Escape'&&parent!==window)parent.postMessage('slides-close','*')});
+addEventListener('message',e=>{if(e.data==='slides-auto'&&!playing)auto_();if(e.data==='slides-stop'&&playing)auto_()});
+show((parseInt(location.hash.slice(1))||1)-1);if(/auto=1/.test(location.search))setTimeout(()=>{if(!playing)auto_()},600);
+</script></body></html>

@@ -14,7 +14,9 @@ FIXED = """收到指令，前往红区取物|本轮任务完成|已到黄区，�
 这个话题我知道的就是这些。你可以换个角度问，比如创新点、不足、下一步。|将要执行抬手到起始姿态，机器人会运动。请确认急停有人守着，然后说确认。|将要执行手臂完全放下，机器人会运动。请确认急停有人守着，然后说确认。|将要执行底盘巡航，机器人会运动。请确认急停有人守着，然后说确认。
 开始执行抬手到起始姿态。|开始执行手臂完全放下。|开始执行底盘巡航。|正在检查连接。""".replace("\n", "|").split("|")
 faq = json.load(open(os.path.join(HERE, "faq.json")))
-texts = [t for t in dict.fromkeys(FIXED + [e["a"] for e in faq] + [e["more"] for e in faq if e.get("more")]) if t]
+import re
+SLIDES = re.findall(r'data-say="([^"]+)"', open(os.path.join(HERE, "slides.html"), encoding="utf-8").read()) if os.path.exists(os.path.join(HERE, "slides.html")) else []
+texts = [t for t in dict.fromkeys(SLIDES + FIXED + [e["a"] for e in faq] + [e["more"] for e in faq if e.get("more")]) if t]
 todo, done = list(texts), 0
 for rnd in range(40):
     left = []
