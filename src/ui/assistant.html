@@ -57,7 +57,7 @@ async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{'X
 async function enter(){KEY=$('key').value.trim();try{await api('/api/state');sessionStorage.setItem('k',KEY);start()}catch(e){$('gerr').textContent='口令不对'}}
 let curAudio=null;
 function speakBrowser(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=1.05;u.pitch=1.25;u.onstart=()=>talking=true;u.onend=()=>talking=false;speechSynthesis.speak(u)}catch(e){}}
-async function speak(t){if(!t)return;try{if(curAudio){curAudio.pause();curAudio=null}const r=await fetch('/api/tts?text='+encodeURIComponent(t),{headers:{'X-Key':KEY}});if(r.status!==200)throw 0;const u=URL.createObjectURL(await r.blob());const a=new Audio(u);curAudio=a;a.onplay=()=>talking=true;a.onended=a.onpause=()=>{talking=false;URL.revokeObjectURL(u)};await a.play()}catch(e){talking=false;speakBrowser(t)}}
+async function speak(t){if(!t)return;try{if(curAudio){curAudio.pause();curAudio=null}const r=await fetch('/api/tts?text='+encodeURIComponent(t),{headers:{'X-Key':KEY}});if(r.status!==200)throw 0;const u=URL.createObjectURL(await r.blob());const a=new Audio(u);curAudio=a;a.onplay=()=>talking=true;a.onended=a.onpause=()=>{talking=false;URL.revokeObjectURL(u)};await a.play()}catch(e){talking=false}}   // one voice only: no browser voice when the B70 voice is not available, the text stays on screen
 let talking=false,state='idle',lastN=-1,seenSpeech=0;
 const COL={idle:'#4ade80',ask:'#fbbf24',run:'#60a5fa',bad:'#f87171',off:'#93a4bd'};
 function face(s){state=s}

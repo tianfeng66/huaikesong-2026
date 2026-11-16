@@ -154,7 +154,8 @@ function drawMission(m){if(!m||!m.steps)return;$('mission').innerHTML='<div styl
 const EYE=[['go_p4','P5→P4'],['go_p3','P4→P3'],['back_p5','回到 P5'],['go_p1','到 P1'],['go_p2','到 P2']],EYEOPT=['未测','压在记号上','差一个拳头（约 10 cm）','差一个脚掌（约 25 cm）','差更多'];
 
 const WPN={P5:'黄区记号',P0:'P0 起点',P1:'P1 抬手极限位',P2:'P2 绿区工作位',P3:'P3 红区工作位',P4:'P4 红区远位'};let VS={n:-1,msg:'',done:true};
-function say(t){try{if(!$('voiceon')||!$('voiceon').checked||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+let SAYQ=Promise.resolve();function tts(t){SAYQ=SAYQ.then(async()=>{try{const r=await fetch('/api/tts?text='+encodeURIComponent(t),{headers:{'X-Key':KEY}});if(r.status!==200)return;const u=URL.createObjectURL(await r.blob());const a=new Audio(u);await new Promise(ok=>{a.onended=a.onerror=ok;a.play().catch(ok)});URL.revokeObjectURL(u)}catch(e){}});}
+function say(t){if(!$('voiceon')||!$('voiceon').checked)return;tts(t)}   // same voice as the Adam page (Breeze on B70), never the browser voice
 function voiceCalib(V){if(!V||!V.active||VS.done)return;const n=V.marks.length;
  if(V.msg&&V.msg!==VS.msg&&V.msg.indexOf('没有记录')>=0){VS.msg=V.msg;say(V.msg.indexOf('还在动')>=0?'车还在动，这次没有记录。请停稳三秒再按 X。':'顺序已经走完，这次没有记录。')}
  if(n===VS.n)return;const back=n<VS.n;VS.n=n;VS.msg=V.msg||'';
@@ -179,7 +180,7 @@ function drawCalib(c,wps){if(!c)return;const V=c.vr;voiceCalib(V);$('vrstat').in
  for(const [id] of EYE){const el=$('eye_'+id);if(el&&document.activeElement!==el)el.value=e[id]||'未测'}
  const n=$('calibnotes');if(document.activeElement!==n)n.value=c.notes||''}
 async function run(cmd,arg,guarded){const {status,j}=await api('/api/run',{cmd,arg,guarded:!!guarded});if(status!=200)toast(j.msg||'失败');tick()}
-async function voice(t){t=t||$('vtext').value;if(!t)return;$('vtext').value='';const {j}=await api('/api/voice',{text:t});if(j.say){try{const u=new SpeechSynthesisUtterance(j.say);u.lang='zh-CN';speechSynthesis.speak(u)}catch(e){}}
+async function voice(t){t=t||$('vtext').value;if(!t)return;$('vtext').value='';const {j}=await api('/api/voice',{text:t});if(j.say)tts(j.say)
  $('vlog').innerHTML=(j.history||[]).map(h=>`<div>${h.at} ${h.status==='heard'?'🧑 ':'🤖 '}${h.text.replace(/</g,'&lt;')}</div>`).join('');$('vlog').scrollTop=1e6;tick()}
 function mic(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){toast('这个浏览器不支持网页收音，请打字，或用队友的语音程序');return}const r=new R();r.lang='zh-CN';r.interimResults=false;$('vmic').textContent='🎤 正在听…';r.onresult=e=>voice(e.results[0][0].transcript);r.onerror=e=>toast('收音失败：'+e.error+'（可改用打字）');r.onend=()=>{$('vmic').textContent='🎤 按一下说话'};r.start()}
 function jogb(arg){if(!$('jg').checked){toast('先勾选「急停有人守着」');return}run('navjog',arg,true)}

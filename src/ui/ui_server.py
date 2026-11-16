@@ -238,6 +238,22 @@ def faq_best(t):
 
 
 VOICE_MORE = ("还有呢", "还有吗", "继续", "详细", "展开", "具体", "多讲", "再讲", "然后呢", "多说", "再说")
+T_YES = ("确认", "可以", "执行", "带回", "带走", "进去", "进入", "好", "是", "行", "进", "带", "继续", "嗯", "对", "没问题", "同意", "ok", "OK", "走")
+T_NO = ("不进", "不带", "不确认", "不要", "不行", "不用", "不可以", "不同意", "不去", "不拿", "取消", "算了", "别", "放回", "返回", "回去", "否定", "拒绝")
+
+
+def cn_num(t):
+    """第十一步 / 第11步 / 跳到第 7 步 -> 11 / 11 / 7 (0 when there is no number)."""
+    import re
+    m = re.search(r"第?(\d{1,2})步", t)
+    if m: return int(m.group(1))
+    m = re.search(r"第([一二两三四五六七八九十]{1,3})步", t)
+    if not m: return 0
+    d = dict(zip("一二两三四五六七八九", (1, 2, 2, 3, 4, 5, 6, 7, 8, 9))); w = m.group(1)
+    if "十" not in w: return d.get(w, 0)
+    a_, _, b_ = w.partition("十"); return (d.get(a_, 1) if a_ else 1) * 10 + (d.get(b_, 0) if b_ else 0)
+
+
 VOICE_WAIT_S = 15
 
 # ---- project wiki: every Markdown document of the repo cut into sections (src/kb/build_kb.py -> kb.json), plain retrieval, no LLM ----
@@ -343,15 +359,38 @@ def voice_op(text, who):
     if any(k in t for k in VOICE_STOP) and not any(k in t for k in ("停留", "停多久")):
         _voice["pending"] = None; halt(who + "(语音)")
         return {"say": voice_say("已停止。", "stop"), "action": "stop"}
-    if ticket_waiting():                                  # a 操作票 mission is asking: yes / no answers it
-        if any(k in t for k in ("给我", "交给", "递给", "给你")):
+    tq = ticket_waiting()
+    if tq:                                                # a 操作票 mission is asking: whatever is said now is an answer to that question, never small talk
+        is_q3 = "桌面" in tq
+        if is_q3 and any(k in t for k in ("给我", "交给", "递给", "给你", "手里", "手上")):
             ticket_answer(True, who, "handover"); return {"say": "", "action": "ticket_handover"}
-        if any(k in t for k in ("桌", "放下", "放那")):
+        if is_q3 and any(k in t for k in ("桌", "放下", "放那", "放着", "默认")):
             ticket_answer(True, who, "table"); return {"say": "", "action": "ticket_yes"}
-        if any(k in t for k in VOICE_NO) or "不" in t:
+        if any(k in t for k in T_NO) or (len(t) <= 4 and ("不" in t or "否" in t)):
             ticket_answer(False, who); return {"say": "", "action": "ticket_no"}
-        if any(k in t for k in VOICE_YES):
+        asking = any(k in t for k in ("什么", "怎么", "多少", "哪", "谁"))          # a question is not a yes
+        if not asking and (any(k in t for k in T_YES if len(k) > 1) or (len(t) <= 6 and any(k in t for k in T_YES))):
             ticket_answer(True, who); return {"say": voice_say("收到。"), "action": "ticket_yes"}
+        return {"say": voice_say(f"我在等你回答：{tq}" + ("请说放到桌面，或者说交给我。" if is_q3 else "请说确认，或者说取消。"), "ask"), "action": "ask", "pending": tq}
+    with lock:
+        running = job["proc"] is not None
+    ms = jread(os.path.join(HERE, "mission.json")) or {}
+    steps = ms.get("steps") or []; cur = int(ms.get("current") or 0)
+    title = lambda n: steps[n - 1]["title"].replace("：", "，") if 0 < n <= len(steps) else ""
+    if any(k in t for k in ("哪一步", "第几步", "到哪了", "到哪儿了", "在干什么", "在做什么", "在干嘛", "进度", "任务状态", "下一步是", "下一步做", "还有几步", "做到哪")) and steps:
+        if running and cur:
+            nxt = f"下一步是{title(cur + 1)}。" if cur < len(steps) else "这是最后一步。"
+            return {"say": voice_say(f"现在是第{cur}步，一共{len(steps)}步：{title(cur)}。{nxt}", "kb"), "action": "status"}
+        if cur:
+            return {"say": voice_say(f"现在没有任务在跑。上一次任务的结果是{ms.get('status') or '未知'}，停在第{cur}步：{title(cur)}。" + ("要接着走，可以说从这一步继续。" if ms.get("status") not in ("完成", "已返回") else ""), "kb"), "action": "status"}
+    if any(k in t for k in ("继续任务", "接着走", "接着做", "从这一步继续", "从这步继续", "重试这一步", "再试一次", "跳到第", "从第", "继续执行")) and steps:
+        n = cn_num(t) or (cur if ms.get("status") not in ("完成", "已返回") else 0)
+        if running:
+            return {"say": voice_say(f"任务还在进行，现在是第{cur}步。要换步骤，请先说停。"), "action": None}
+        if not (1 <= n <= len(steps)):
+            return {"say": voice_say(f"请告诉我从第几步继续，比如：从第十一步继续。一共{len(steps)}步。"), "action": None}
+        _voice["pending"] = ("resume", f"{n}:right", f"从第{n}步继续"); _voice["t"] = time.time()
+        return {"say": voice_say(f"将从第{n}步继续：{title(n)}。机器人会运动，之后一口气走完，不再提问。请确认急停有人守着，然后说确认。", "ask"), "action": "ask", "pending": f"从第{n}步继续"}
     pend = _voice["pending"] if time.time() - _voice["t"] <= VOICE_WAIT_S else None
     if pend and any(k in t for k in VOICE_NO):
         _voice["pending"] = None
@@ -373,6 +412,8 @@ def voice_op(text, who):
             if not moves:
                 code, msg = start(cmd, arg, who + "(语音)", False)
                 return {"say": voice_say(f"正在{name}。" if code == 200 else f"没有执行：{msg}"), "action": cmd if code == 200 else None}
+            if running:
+                return {"say": voice_say(f"任务正在进行，现在是第{cur}步：{title(cur)}。要停下请说停。" if cur else "机器人正在执行别的动作，等它结束，或者说停。"), "action": None}
             q = quick()
             if not (q.get("robot") and q.get("data_age") is not None and q["data_age"] < 2):
                 return {"say": voice_say("机器人没有连上，不能执行。请先检查连接。"), "action": None}
