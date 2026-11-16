@@ -48,10 +48,11 @@ sed 's#"/media/#"media/#g' src/ui/slides.html > $S/slides.html
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
   --window-size=1600,900 --virtual-time-budget=9000 --screenshot=$S/s4.png "file://$S/slides.html?v=story#4"
 
-# 装到算力机（B70）
+# 装到算力机（B70）。程序文件有只读锁：先 unlock，装完重建清单再 lock（规则见 docs/DEPLOY_RULES.md）
+ssh -o ProxyCommand="tailscale nc %h %p" root@100.67.208.44 '/root/adam-data/tools/deploy_lock.sh unlock'
 scp -o ProxyCommand="tailscale nc %h %p" src/ui/slides.html root@100.67.208.44:/root/adam-data/ui/
 scp -o ProxyCommand="tailscale nc %h %p" src/ui/media/<新图> root@100.67.208.44:/root/adam-data/ui/media/
-ssh -o ProxyCommand="tailscale nc %h %p" root@100.67.208.44 'cd /root/adam-data/ui && python3 make_manifest.py && nohup python3 tts_warm.py > tts_warm.log 2>&1 &'
+ssh -o ProxyCommand="tailscale nc %h %p" root@100.67.208.44 'cd /root/adam-data/ui && python3 make_manifest.py && /root/adam-data/tools/deploy_lock.sh lock && nohup python3 tts_warm.py > tts_warm.log 2>&1 &'
 ```
 
 - `make_manifest.py` 必须跑：自检靠它判断程序文件有没有被覆盖。

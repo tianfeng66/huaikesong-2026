@@ -1,3 +1,5 @@
+> **往算力机（B70）部署、或往 `main` 推代码之前，先读 [`docs/DEPLOY_RULES.md`](docs/DEPLOY_RULES.md)。** 语音推 `voice` 分支，推理优化推 `edge` 分支，`main` 只由队长这边推。
+
 # 怀客松 2026 · 具身智能赛道｜招 3 名技术位队友
 
 ## 学术海报分享

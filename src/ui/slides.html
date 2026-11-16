@@ -313,75 +313,73 @@ table.tk td:first-child:before{background:linear-gradient(var(--ink),var(--ink))
 </div>
 
 <div class="deck" data-v="story">
-<section class="s st1 hero" data-say="各位老师好，我叫 Adam，今年四十八小时大。前天下午一点，我还不存在。现在，我是这台机器人的耳朵和嘴，要带大家看它怎么替人进危险区，把东西取回来。接下来四分钟，我讲四个故事：一个决定，一个难题，一次提速，和一条规矩。">
- <div class="k">ADAM2.0 · 一个 48 小时大的机器人助手</div>
+<section class="s st1 hero" data-say="各位老师好，我是 Adam2.0 队的语音助手 Adam，下面介绍我们的项目。我们的题目是危境取物：红区桌上有药瓶、水瓶和一个红色沙包。机器人要自己走过去，把沙包抓起来，到黄区停十二秒洗消，再放到绿区的桌上。下面按它走的顺序讲。">
  <div style="display:flex;flex-direction:column;justify-content:center;flex:1">
-  <div><h1 class="xl">我今年<br><em>48 小时</em>大</h1><p class="lead">前天下午一点，我还不存在。<br>现在我要替人进危险区，把东西取回来。</p>
-   <div class="zone"><div class="zr"><b>红区</b>取沙包</div><div class="zy"><b>黄区</b>洗消 12 秒</div><div class="zg"><b>绿区</b>放下</div></div></div>
+  <div><h1 class="xl">从红区桌上<br>取回一个沙包</h1><p class="lead">桌上有药瓶、水瓶和一个 7 厘米的红色沙包。<br>机器人自己走过去抓起来，洗消后放到绿区桌上。</p>
+   <div class="zone"><div class="zr"><b>红区</b>抓沙包</div><div class="zy"><b>黄区</b>停 12 秒洗消</div><div class="zg"><b>绿区</b>放到桌上</div></div></div>
   <img class="heroimg" src="/media/p_floor.jpg" alt="">
  </div>
- <div class="foot">1 / 8 · 开场</div>
+ <div class="foot">1 / 8</div>
 </section>
-<section class="s st1 hero" data-say="这是我的四十八小时。十四号晚上，队友们戴着头显，一条一条教我抓沙包，教了四百五十三遍。夜里场地断电，人回去睡觉，云端四张显卡接着训练。十五号上午十点四十四分，我的手第一次自己动了起来。之后又训了两版，最后一版今天早上八点十九分才训完。">
- <h1>我的 48 小时</h1>
+<section class="s st1 hero" data-say="先说一下这两天。十四号晚上，队友用遥操作采了四百五十三段抓取示范。当晚十一点半，第一版模型在云端四张显卡上开始训练。十五号上午十点四十四分，机器人的手第一次由模型控制动起来。之后补采了找、下、夹、移完整四步的示范，又训了两版。第三版今天早上八点十九分训完。">
+ <h1>这两天做了什么</h1>
  <div class="tl one">
-  <div><b>11-14 晚</b><span>队友戴着头显，教了我 453 遍</span></div>
-  <div><b>11-14 23:31</b><span>第一版开训。人去睡觉，4 张 A100 不睡</span></div>
-  <div class="hi"><b>11-15 10:44</b><span>我的手第一次自己动起来</span></div>
-  <div><b>11-15 白天到夜里</b><span>补教完整动作，又训了两版</span></div>
-  <div class="hi"><b>11-16 08:19</b><span>最后一版训完，距封版不到 5 小时</span></div>
+  <div><b>11-14 晚</b><span>遥操作采了 453 段抓取示范</span></div>
+  <div><b>11-14 23:31</b><span>第一版模型开始训练（云端 4 张 A100）</span></div>
+  <div class="hi"><b>11-15 10:44</b><span>手臂第一次由模型控制动起来</span></div>
+  <div><b>11-15</b><span>补采完整四步示范，又训了两版</span></div>
+  <div class="hi"><b>11-16 08:19</b><span>第三版训练完成</span></div>
  </div>
  <img class="heroimg" src="/media/p_hero.jpg" alt="">
- <div class="foot">2 / 8 · 时间线</div>
+ <div class="foot">2 / 8</div>
 </section>
-<section class="s st1 hero w" data-say="第一个故事，是一个决定：不让一个模型全包。让模型同时学会走和抓，四十八小时里数据根本采不够。所以我们把腿交给程序，按标好的六个点位走；把手交给模型，看着画面去抓。采来的每一条示范，都用在抓这一件事上。走一圈回到原点，误差四点五厘米。">
- <div class="tag">故事一 · 一个决定</div><h1>不让一个模型全包</h1>
- <div class="pt"><b>腿交给程序</b>6 个点位，遥操作停到地面记号，按一下手柄就记下。走一圈回到原点，误差 4.5 cm。</div>
- <div class="pt"><b>手交给模型</b>看着 3 路相机画面，直接出动作：找、下、夹、移。</div>
- <div class="pt"><b>所以</b>采来的每一条示范，都用在「抓」这一件事上。</div>
+<section class="s st1 hero w" data-say="第一步是走到红区桌前。我们没有让模型学走路，两天采的数据不够同时教会走和抓。车按六个标好的点位走：队友用遥控把车停到地面的记号上，按一下手柄，记下这个点。走一圈回到起点，偏差四点五厘米。这样采来的示范全部用来教抓取。">
+ <h1>车按标好的点位走</h1>
+ <div class="pt"><b>点位怎么标</b>遥控把车停到地面记号上，按一下手柄记一个点，一共 6 个。</div>
+ <div class="pt"><b>准不准</b>走一圈回到起点，偏差 4.5 cm。</div>
+ <div class="pt"><b>为什么不用模型走</b>两天的数据不够同时教会走和抓，示范全部留给抓取。</div>
  <img class="heroimg fit" src="/media/field_measured_1116.png" alt="">
- <div class="foot">3 / 8 · 一个决定</div>
+ <div class="foot">3 / 8</div>
 </section>
-<section class="s st1 hero w" data-say="第二个故事，是一个难题。我的相机没有深度，看得见沙包，却量不出它有多远，而且它每次摆的位置都不一样。我们的办法在这张图里：黄框，是训练的时候沙包出现过的范围；绿框，是我现在找到的沙包。绿框落进黄框，我才下手去抓；没落进去，就先把车挪一挪。">
- <div class="tag">故事二 · 一个难题</div><h1>看得见，<br>量不出远近</h1>
- <div class="pt"><b>难在哪</b>相机没有深度；沙包每次摆的位置都不一样。</div>
- <div class="pt"><b>图里的两个框</b>黄框：训练时沙包出现过的范围。绿框：现在找到的沙包。</div>
- <div class="pt"><b>规则</b>绿框落进黄框才下手；没落进去，先把车挪一挪。</div>
- <div class="big" style="margin-top:22px">98.5<small>%</small> <small style="font-size:22px">沙包检出率，453 帧录制画面</small></div>
+<section class="s st1 hero w" data-say="到了桌前，难点是相机没有深度，只看得出沙包在画面的哪个位置，看不出离多远。我们看这张图：黄框是训练时沙包出现过的位置，绿框是现在找到的沙包。绿框落在黄框里，才让模型去抓；不在，就先把车挪一挪。在四百五十三帧录像里，沙包找到的比例是百分之九十八点五。">
+ <h1>相机看不出远近</h1>
+ <div class="pt"><b>只能看位置</b>相机没有深度，只看得出沙包在画面哪里。</div>
+ <div class="pt"><b>图里的两个框</b>黄框：训练时沙包出现过的位置。绿框：现在找到的沙包。</div>
+ <div class="pt"><b>怎么用</b>绿框在黄框里才抓；不在，先挪车。</div>
+ <div class="big" style="margin-top:22px">98.5<small>%</small> <small style="font-size:22px">沙包找到的比例，453 帧录像</small></div>
  <img class="heroimg" src="/media/work.jpg" alt="" style="object-position:55% 100%">
- <div class="foot">4 / 8 · 一个难题　·　这是我头部相机看到的画面</div>
+ <div class="foot">4 / 8　·　头部相机画面</div>
 </section>
-<section class="s st1 hero w" data-say="第三个故事，是一次提速。我的手每秒要执行四十五步动作，模型算一次却要将近两百毫秒，再慢一点动作就接不上。队友没有改模型，只是把重复的十步计算录成一张图，直接重放。单次推理从一百八十七毫秒降到九十八毫秒，输出几乎一模一样。">
- <div class="tag">故事三 · 一次提速</div><h1>没改模型，<br>快了一倍</h1>
+<section class="s st1 hero w" data-say="抓取交给派零点五模型。它看头部和两个手腕三路画面，直接输出手臂的动作。手臂每秒要走四十五步，模型算一次却要将近两百毫秒。队友没有改模型，只是把三路画面合在一起算，再把重复的十步计算录下来直接重放。单次推理从一百八十七毫秒降到九十八毫秒，输出基本不变。这个提速目前只在第一版模型上测过。">
+ <h1>模型看三路画面抓取</h1>
  <div class="big" style="font-size:112px;margin:6px 0 8px">187 → 98 <small>ms</small></div>
- <div class="pt"><b>怎么做的</b>头部和两只手腕的画面合成一批算；重复 10 次的计算录下来直接重放。</div>
- <div class="pt"><b>输出变没变</b>关节角最大只差约 0.05°。</div>
- <div class="mos"><img src="/media/head.jpg" alt="" style="grid-column:1/3"><img src="/media/wrist_l.jpg" alt=""><img src="/media/wrist_r.jpg" alt=""><span>我同时在看的三路画面：头部、左手腕、右手腕</span></div>
- <div class="foot">5 / 8 · 一次提速　·　只在第一版模型上验证过</div>
+ <div class="pt"><b>单次推理时间</b>三路画面合在一起算；重复的 10 步计算录下来重放。模型没改。</div>
+ <div class="pt"><b>输出变没变</b>关节角最多差约 0.05°。</div>
+ <div class="mos"><img src="/media/head.jpg" alt="" style="grid-column:1/3"><img src="/media/wrist_l.jpg" alt=""><img src="/media/wrist_r.jpg" alt=""><span>模型看的三路画面：头部、左手腕、右手腕</span></div>
+ <div class="foot">5 / 8　·　只在第一版模型上测过</div>
 </section>
-<section class="s st1" data-say="第四个故事，是一条规矩：危险的地方我去，拍板的事你来。操作票模式下，我会问三次。进红区之前问一次，你不点头，我不进去。夹住沙包之后问一次，你不点头，我把它放回原处。洗消之后再问一次，放桌面还是交给你。还有一句话不用确认：你说停，我就停。">
- <div class="tag">故事四 · 一条规矩</div><h1>你不点头，我不进去</h1>
- <table class="tk"><tr><th>我会问三次</th><th>你点头</th><th>你不点头，或 30 秒没人答</th></tr>
-  <tr><td>① 进红区之前</td><td>进去</td><td>不进去，回起点</td></tr><tr><td>② 夹住沙包之后</td><td>带回</td><td>把沙包放回原处，洗消后返回</td></tr><tr><td>③ 洗消之后</td><td>放桌面 / 交给你</td><td>默认放到桌面</td></tr></table>
- <div class="grid g3" style="margin-top:26px"><div class="c"><h3>先复述，再动</h3><p>会让机器人动的指令，我先说一遍，等你确认。</p></div><div class="c" style="border-color:var(--bad)"><h3>说停就停</h3><p>这一句不需要确认，立即生效。</p></div><div class="c"><h3>断了能接上</h3><p>20 步流程，没夹住重抓，失败后从断点接着走。</p></div></div>
- <div class="foot">6 / 8 · 一条规矩</div>
+<section class="s st1" data-say="抓起来以后，车开到黄区停十二秒洗消，计时由程序负责。整趟有三个地方要人确认：进红区之前、夹住沙包之后、洗消之后。没人确认的话，进红区前就不进去，夹住后就把沙包放回原处，洗消后默认放到桌上。另外，任何时候说一声停，机器人马上停。">
+ <h1>三个地方要人确认</h1>
+ <table class="tk"><tr><th>什么时候问</th><th>确认</th><th>不确认，或 30 秒没人答</th></tr>
+  <tr><td>① 进红区之前</td><td>进去</td><td>不进去，回起点</td></tr><tr><td>② 夹住沙包之后</td><td>带走</td><td>放回原处，洗消后返回</td></tr><tr><td>③ 洗消之后</td><td>放桌上 / 交给人</td><td>默认放到桌上</td></tr></table>
+ <div class="grid g3" style="margin-top:26px"><div class="c"><h3>黄区 12 秒</h3><p>由程序计时，不交给模型。</p></div><div class="c" style="border-color:var(--bad)"><h3>说停就停</h3><p>任何时候说「停」，立即停，不用确认。</p></div><div class="c"><h3>失败能接着走</h3><p>一趟分 20 步，没夹住会重抓，失败后从断的那一步接着走。</p></div></div>
+ <div class="foot">6 / 8</div>
 </section>
-<section class="s st1" data-say="这是我干活的样子，八倍速，没有剪辑。左边，我夹着沙包在各区之间移动。右边，我空手出发，到红区桌前，从水瓶旁边抓起沙包，再带着走。">
- <div class="k">现场实拍</div><h1>这是我<em>干活的样子</em></h1>
+<section class="s st1" data-say="这是两段现场实拍，八倍速，没有剪辑。左边是夹着沙包在各区之间移动。右边是空手出发，到红区桌前从水瓶旁边抓起沙包，再带着走。">
+ <h1>现场实拍</h1>
  <div class="grid g2" style="margin-top:6px;text-align:center">
-  <div><video muted loop playsinline preload="metadata" poster="/media/demo01.jpg" src="/media/demo01_8x.mp4"></video><div class="cap">持物搬运</div></div>
-  <div><video muted loop playsinline preload="metadata" poster="/media/demo02.jpg" src="/media/demo02_8x.mp4"></video><div class="cap">空手出发，取物后搬运</div></div>
+  <div><video muted loop playsinline preload="metadata" poster="/media/demo01.jpg" src="/media/demo01_8x.mp4"></video><div class="cap">夹着沙包在各区之间移动</div></div>
+  <div><video muted loop playsinline preload="metadata" poster="/media/demo02.jpg" src="/media/demo02_8x.mp4"></video><div class="cap">空手出发，抓起沙包后带走</div></div>
  </div>
- <div class="foot">7 / 8 · 现场实拍　·　8 倍速，未剪辑</div>
+ <div class="foot">7 / 8　·　8 倍速，未剪辑</div>
 </section>
-<section class="s st1" data-say="最后说实话，我还有不会的。抓取成功率，我们没有成规模的统计。把东西递到人手里，我还没学会，现在只能放桌面。路线是固定的，我不会绕障碍。这些是我们的下一步。接下来请看现场演示。有问题可以问我的队友，也可以直接问我。谢谢各位老师。">
- <div class="k">收尾</div>
+<section class="s st1" data-say="最后说一下还没做到的。抓取成功率还没做系统统计。把沙包递到人手里还没训练，现在放在桌上。路线是固定的，不会绕开障碍。接下来请看现场演示。有问题可以问队友，也可以问我。谢谢各位老师。">
  <div class="grid g2" style="align-items:center;flex:1;margin-top:0">
-  <div><h1>我还<em>不会</em>的</h1><ul style="margin-top:14px"><li style="font-size:28px">抓取成功率：还没有成规模的统计</li><li style="font-size:28px">递到人手里：没学会，现在放桌面</li><li style="font-size:28px">绕开障碍：不会，路线是固定的</li></ul>
-   <p class="lead" style="margin-top:28px;color:var(--ok)">危险的地方我去，拍板的事你来。<br>接下来：现场演示。</p></div>
-  <div style="text-align:center"><img src="/media/qr.png" alt="" style="width:280px;height:280px;background:#fff;padding:14px;outline:1px solid var(--line);image-rendering:pixelated"><div class="cap">Adam2.0 · 6 人 · 48 小时<br>huaikesong.winnielyu.com</div></div>
+  <div><h1>还没做到的</h1><ul style="margin-top:14px"><li style="font-size:28px">抓取成功率：还没做系统统计</li><li style="font-size:28px">递到人手里：还没训练，现在放桌上</li><li style="font-size:28px">绕开障碍：不会，路线是固定的</li></ul>
+   <p class="lead" style="margin-top:28px">接下来：现场演示。</p></div>
+  <div style="text-align:center"><img src="/media/qr.png" alt="" style="width:280px;height:280px;background:#fff;padding:14px;outline:1px solid var(--line);image-rendering:pixelated"><div class="cap">Adam2.0 · 6 人<br>huaikesong.winnielyu.com</div></div>
  </div>
- <div class="foot">8 / 8 · 收尾</div>
+ <div class="foot">8 / 8</div>
 </section>
 </div>
 <div id="route"></div>
