@@ -358,7 +358,8 @@ def voice_op(text, who):
             return {"say": voice_say("我在。你可以让我介绍项目，或者指挥机器人。", "kb"), "action": "wake"}
     if not t:
         return {"say": "", "action": None}
-    if any(k in t for k in VOICE_STOP) and not any(k in t for k in ("停留", "停多久")):
+    # "停" inside a long question ("黄区要停几秒？") is a question, not a stop order. A stop is: an explicit stop phrase, or a very short utterance with 停.
+    if any(k in t for k in ("停下", "停止", "急停", "别动", "站住", "停车", "快停", "停一下", "停停", "取消任务", "不要动")) or (len(t) <= 4 and "停" in t and not any(k in t for k in ("停留", "停多久", "停几"))):
         _voice["pending"] = None; halt(who + "(语音)")
         return {"say": voice_say("已停止。", "stop"), "action": "stop"}
     tq = ticket_waiting()
