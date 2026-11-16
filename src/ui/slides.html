@@ -77,6 +77,7 @@ li,.s.pp li{color:#26292e;font-size:25px}
 .dn,.s.pp .dn{color:var(--ink)}
 video,img.ph,img.fig,.s.pp img.fig{border-radius:0;border:0}img.fig{background:#fff;outline:1px solid var(--line)}
 .cap,.s.pp .cap{color:var(--mut);font-size:19px;text-align:left}
+div[style*="text-align:center"] .cap{text-align:center}
 table,.s.pp table{background:none;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);font-size:24px}td,th,.s.pp td,.s.pp th{border-bottom:1px solid var(--line)}th,.s.pp th{color:var(--mut);border-bottom:1.5px solid var(--ink)}
 table.tk{border:3px solid var(--ink);background:#fff}table.tk th{background:var(--ink);color:#fff;border:0;font-size:22px;padding:12px 18px}table.tk td{border:1.5px solid var(--ink);padding:16px 18px;font-size:26px}table.tk td:first-child{font-weight:800;white-space:nowrap}table.tk td:first-child:before{content:"";display:inline-block;width:22px;height:22px;border:2.5px solid var(--ink);margin-right:14px;vertical-align:-3px}
 .tl div{border-left:8px solid var(--ink);padding:8px 0 8px 22px}.tl b{color:var(--ink);font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:34px}.tl span{color:#33363b}.tl .hi{border-left-color:var(--zg)}.tl .hi b{color:var(--ink)}
@@ -226,7 +227,7 @@ table.tk td:first-child:before{background:linear-gradient(var(--ink),var(--ink))
   <div><h1>危险的地方<em>它去</em>，<br>拍板的事<em>人来</em></h1>
    <p class="lead">Adam2.0 · 6 人 · 48 小时<br>灵御 TA2 · π0.5 · Intel B70 · 4×A100</p>
    <p class="lead" style="margin-top:22px;color:var(--ok)">接下来：现场演示。<br>有问题可以直接问 Adam。</p></div>
-  <div style="text-align:center"><img src="/media/qr.png" alt="" style="width:300px;height:300px;border-radius:18px;background:#fff;padding:14px;image-rendering:pixelated"><div class="cap">项目介绍页 · huaikesong.winnielyu.com</div></div>
+  <div style="text-align:center"><img src="/media/qr.png" alt="" style="width:300px;height:300px;background:#fff;padding:14px;outline:1px solid var(--line);image-rendering:pixelated"><div class="cap">项目介绍页 · huaikesong.winnielyu.com</div></div>
  </div>
  <div class="foot">8 / 8 · 收尾</div>
 </section>
@@ -378,7 +379,7 @@ table.tk td:first-child:before{background:linear-gradient(var(--ink),var(--ink))
  <div class="grid g2" style="align-items:center;flex:1;margin-top:0">
   <div><h1>我还<em>不会</em>的</h1><ul style="margin-top:14px"><li style="font-size:28px">抓取成功率：还没有成规模的统计</li><li style="font-size:28px">递到人手里：没学会，现在放桌面</li><li style="font-size:28px">绕开障碍：不会，路线是固定的</li></ul>
    <p class="lead" style="margin-top:28px;color:var(--ok)">危险的地方我去，拍板的事你来。<br>接下来：现场演示。</p></div>
-  <div style="text-align:center"><img src="/media/qr.png" alt="" style="width:280px;height:280px;border-radius:18px;background:#fff;padding:14px;image-rendering:pixelated"><div class="cap">Adam2.0 · 6 人 · 48 小时<br>huaikesong.winnielyu.com</div></div>
+  <div style="text-align:center"><img src="/media/qr.png" alt="" style="width:280px;height:280px;background:#fff;padding:14px;outline:1px solid var(--line);image-rendering:pixelated"><div class="cap">Adam2.0 · 6 人 · 48 小时<br>huaikesong.winnielyu.com</div></div>
  </div>
  <div class="foot">8 / 8 · 收尾</div>
 </section>
@@ -391,7 +392,8 @@ table.tk td:first-child:before{background:linear-gradient(var(--ink),var(--ink))
 <div id="gate"><div><input id="key" type="password" placeholder="队伍口令"><button onclick="localStorage.setItem('adam_k',key.value);location.reload()">进入</button></div></div>
 <script>
 const $=id=>document.getElementById(id);const KEY=sessionStorage.getItem('k')||localStorage.getItem('adam_k')||'';
-const V=(new URLSearchParams(location.search).get('v'))||'story';   // story = the deck the captain chose (2026-11-16)const S=[...document.querySelectorAll('.deck[data-v="'+V+'"] .s')];document.querySelectorAll('#vsw a').forEach(a=>{a.classList.toggle('on',a.dataset.v===V);if(/auto=1/.test(location.search)===false&&parent!==window)a.href='?v='+a.dataset.v});let cur=0,playing=false,audio=null,timer=null,token=0;
+const V=(new URLSearchParams(location.search).get('v'))||'story';   /* story = the deck the captain chose (2026-11-16) */
+const S=[...document.querySelectorAll('.deck[data-v="'+V+'"] .s')];document.querySelectorAll('#vsw a').forEach(a=>{a.classList.toggle('on',a.dataset.v===V);if(/auto=1/.test(location.search)===false&&parent!==window)a.href='?v='+a.dataset.v});let cur=0,playing=false,audio=null,timer=null,token=0;
 
 /* stagger index for the explanation track + rolling numbers */
 function stage(sl){let i=0;sl.querySelectorAll('.lead,.pt,.c,.zone>div,.tiles>div,.tl>div,li,.box,.dn,table:not(.tk),.cap,video,img.fig,.big').forEach(e=>{if(e.closest('.c')&&e!==e.closest('.c')&&!e.matches('.c'))return;e.style.setProperty('--i',i++)});
