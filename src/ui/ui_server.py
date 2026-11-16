@@ -220,22 +220,24 @@ VOICE_INTENTS = [   # (keywords, command, arg, spoken name, moves?)
 VOICE_STOP = ("停", "别动", "急停", "站住", "取消任务")
 VOICE_YES = ("确认", "可以", "执行", "好的", "是的")
 VOICE_NO = ("取消", "不要", "算了", "不执行")
-KB = [   # (keywords, answer) - project knowledge Adam can talk about. Every number here comes from the repo docs.
-    (("你是谁", "你叫什么", "自我介绍"), "我是 Adam，Adam2.0 队的机器人助手。你可以让我介绍项目，也可以让我指挥这台灵御 TA2 机器人去取沙包。"),
-    (("能做什么", "会什么", "帮我做什么", "功能"), "我能做两类事。第一，介绍我们的项目，你可以问赛题、做法、模型、数据、导航、安全。第二，指挥机器人：取沙包、巡航、抬手、放下手臂、检查连接、停。会动的指令我会先复述，等你说确认。"),
-    (("介绍", "项目", "讲一下", "讲讲"), "我们做的是危境取物。机器人从红区桌上的干扰物里抓起红色沙包，到黄区停十到十五秒模拟洗消，再送到绿区。我们的做法是上肢和底盘分开管：手臂交给视觉语言动作模型，底盘和流程交给程序。"),
-    (("赛题", "任务是什么", "比赛", "红区", "黄区", "绿区"), "赛题叫危境取物，一共五关：识别定位、导航避障、抓取搬运、长程规划、人机交付。红区取沙包，黄区停十到十五秒，绿区放到桌上或者交到人手里。"),
-    (("做法", "架构", "分工", "方案", "路线", "解耦"), "手臂的伸、抓、抬、放，由派零点五模型看着画面直接生成。底盘按提前标好的点位走。流程程序记住做到第几步，负责计时、重试和安全确认。这样分是因为相机没有深度，抓取只能从画面里学，而模型数不了秒。"),
-    (("模型", "VLA", "派", "π", "pi0"), "我们用的是开源的派零点五视觉语言动作模型，在它的官方底座上用自己采的数据微调。动作是十九维，一次生成三十步。训练在云端四张 A100 上做，推理在本地的英特尔 B70 上跑。"),
-    (("数据", "采集", "示范", "遥操作", "训练"), "数据全部是我们用 VR 遥操作采的。第一版四百五十三条，只用右手。第三版二百零七条，右手九十五条，左手一百一十二条，按找、下、夹、移四步筛过。"),
-    (("版本", "V1", "V2", "V3", "几版"), "一共四个版本。派零点五官方底座。V1 只会右手。V2 左右手都会，按指令选手。V3 在 V2 基础上加了数据，并修掉了闲手被乱指挥的问题。三个版本都从同一个底座微调。"),
-    (("左臂", "掉", "排障", "问题", "踩坑", "bug"), "真机上出现过右手抓、左臂往下掉。我们回数据里查，发现录右手时，闲着的左臂记录的指令和真实位置差了大约零点八弧度，模型把它学进去了。修法是数据里把闲手的指令改成真实位置重新训练，部署时让不抓的手保持原位。"),
-    (("导航", "底盘", "里程计", "点位", "定位", "误差"), "底盘用三个全向轮，位置靠轮子里程计算。我们遥操作把关键点位走一遍，按手柄记录下来，机器人就按这些点位行驶。全程面朝墙，只平移不转身。到红区桌前，再用头部相机看沙包的位置做微调。"),
-    (("安全", "急停", "确认", "保护"), "安全上有三层。会动的指令必须先确认，现场要有人守急停。速度有上限，看不到沙包或者数据断了就停车。说停，不需要确认，立即生效。"),
-    (("算力", "B70", "推理", "延迟", "英特尔", "Intel"), "模型不装在机器人上。机器人只发画面、执行指令，模型在本地的英特尔 B70 显卡上推理，训练在云端完成。"),
-    (("成功率", "效果", "准不准", "多少次"), "实话说，抓取成功率我们还没有做成规模的统计，结果以现场演示为准。"),
-    (("团队", "队伍", "几个人", "谁做的"), "我们是 Adam2.0 队，一共六个人，来自怀客松二零二六旷维杯具身智能赛道。"),
-]
+FAQ = []    # spoken answers about the project: faq.json = [{"k": [keywords], "a": answer, "more": follow-up}]. Edit that file to teach Adam.
+
+
+def faq_load():
+    global FAQ
+    FAQ = jread(os.path.join(HERE, "faq.json")) or []
+
+
+def faq_best(t):
+    """Best entry = largest total length of matched keywords (a long, specific keyword beats a short generic one)."""
+    tl = t.lower(); best, bs = None, 0
+    for e in FAQ:
+        sc = sum(len(k) for k in e["k"] if k.lower() in tl)
+        if sc > bs: best, bs = e, sc
+    return best, bs
+
+
+VOICE_MORE = ("还有呢", "还有吗", "继续", "详细", "展开", "具体", "多讲", "再讲", "然后呢", "多说", "再说")
 VOICE_WAIT_S = 15
 
 # ---- project wiki: every Markdown document of the repo cut into sections (src/kb/build_kb.py -> kb.json), plain retrieval, no LLM ----
@@ -298,7 +300,7 @@ def wiki_brief(text, q="", n=120):
     return _re2.sub(r"\s+", " ", out)[:n]
 
 
-wiki_load()
+wiki_load(); faq_load()
 _voice = {"pending": None, "t": 0, "log": collections.deque(maxlen=30)}
 
 
@@ -381,16 +383,22 @@ def voice_op(text, who):
             return {"say": voice_say(f"将要执行{name}，机器人会运动。请确认急停有人守着，然后说确认。", "ask"), "action": "ask", "pending": name}
     if any(k in t for k in ("演示", "视频", "看看效果", "放电影", "放一下")):
         return {"say": voice_say("好，给你看两段真机演示，八倍速播放。左边是持物搬运，右边是空手出发、取物后搬运。", "kb"), "action": "video"}
+    faq_load()
     hits = wiki_search(t, 2)
-    wiki_ans = lambda h: {"say": voice_say(f"我在项目资料里查到，{h['title'].split(' › ')[-1]}：{wiki_brief(h['text'], t)}", "kb"), "action": "wiki", "hits": [{k: x[k] for k in ("id", "doc", "title", "score")} for x in hits]}
-    if hits and len(t) >= 6 and (hits[0]["score"] >= 0.45 or (hits[0]["score"] >= 0.28 and any(k in t for k in ("多少", "多久", "多大", "几", "哪天", "什么时候")))):        # a specific question the documents answer well beats the 14 canned answers
+    wiki_ans = lambda h: {"say": voice_say(f"资料里是这样写的：{wiki_brief(h['text'], t, 170)}", "kb"), "action": "wiki", "hits": [{k: x[k] for k in ("id", "doc", "title", "score")} for x in hits]}
+    e, sc = faq_best(t)
+    last = _voice.get("last")
+    if last and sc < 3 and any(k in t for k in VOICE_MORE):          # "还有呢 / 详细一点" continues the last topic
+        _voice["last"] = None
+        return {"say": voice_say(last.get("more") or "这个话题我知道的就是这些。你可以换个角度问，比如创新点、不足、下一步。", "kb"), "action": "kb"}
+    if hits and len(t) >= 6 and sc < 4 and hits[0]["score"] >= 0.6:  # a specific question the documents answer well and the FAQ barely touches
         return wiki_ans(hits[0])
-    for keys, ans in KB:
-        if any(k.lower() in t.lower() for k in keys):
-            return {"say": voice_say(ans, "kb"), "action": "kb"}
-    if hits and hits[0]["score"] >= 0.25:
+    if e and sc >= 2:
+        _voice["last"] = e
+        return {"say": voice_say(e["a"], "kb"), "action": "kb"}
+    if hits and len(t) >= 6 and hits[0]["score"] >= 0.4:
         return wiki_ans(hits[0])
-    return {"say": voice_say("这个我还不会。你可以问我项目的事，比如赛题、做法、模型、数据；也可以让我指挥机器人：取沙包、巡航、抬手、放下手臂、检查连接、停。"), "action": None}
+    return {"say": voice_say("这个问题我答不好，请问问我的队友。我能讲的有：任务是什么、解决什么问题、技术方案、创新点、模型、数据、导航、安全、测试结果、不足和下一步。"), "action": None}
 
 
 _train = {"t": 0, "d": {}}
