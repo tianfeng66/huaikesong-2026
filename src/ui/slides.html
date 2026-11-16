@@ -89,11 +89,19 @@ table.tk{border:3px solid var(--ink);background:#fff}table.tk th{background:var(
 #route .me{position:absolute;top:8px;width:0;height:0;transition:left .6s cubic-bezier(.4,.1,.2,1)}
 #route .me:before{content:"";position:absolute;left:-17px;top:0;width:34px;height:34px;background:var(--ink);border:4px solid var(--bg);border-radius:50%}
 #route .me:after{content:attr(data-n);position:absolute;left:-17px;top:7px;width:34px;text-align:center;color:#fff;font-size:17px;font-weight:700}
-body.hasimg #route{right:640px}body.hasimg #ctl span{color:#fff}
+body.hasimg #ctl span{color:#fff}
 #bar{display:none}
 #ctl button{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}#ctl button.pri{background:var(--ink);color:#fff}#ctl span{color:#bbb}
 #vsw a{background:#2a2b2e;border-color:#44464a;color:#bbb}#vsw a.on{background:#fff;color:#15171a;border-color:#fff}
 #sub{bottom:13vh;background:#fff;color:var(--ink);border:1.5px solid var(--ink);border-radius:0;font-size:17px}
+
+/* image-led slides */
+.s.hero.w{padding-right:860px}.s.hero.w .heroimg{width:800px}.heroimg.fit{object-fit:contain;background:#fff;border-left:1px solid var(--line)}
+.s.hero .foot{display:none}.tag{font-size:22px;color:var(--mut);font-weight:600;margin-bottom:8px}
+.pt{font-size:26px;line-height:1.5;color:#26292e;margin-top:18px;max-width:640px}.pt b{display:block;font-size:20px;color:var(--mut);font-weight:600}.pt b[style]{display:inline}
+.tl.one{grid-template-columns:1fr;gap:12px;margin-top:8px}.tl.one b{font-size:28px}.tl.one span{font-size:24px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:16px}.tiles img{width:100%;height:330px;object-fit:cover;display:block}.tiles b{display:block;font-size:30px;font-weight:800;margin-top:14px;border-top:4px solid var(--ink);padding-top:10px}.tiles span{display:block;font-size:21px;line-height:1.5;color:#33363b;margin-top:6px}
+.mos{position:absolute;right:0;top:0;bottom:0;width:800px;background:#111;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:center;padding:0 0 0 6px}.mos img{width:100%;display:block}.mos span{grid-column:1/3;color:#ddd;font-size:19px;padding:10px 14px}
 </style></head><body>
 <div id="fit">
 <div class="deck" data-v="pitch">
@@ -145,32 +153,30 @@ body.hasimg #route{right:640px}body.hasimg #ctl span{color:#fff}
  <div class="foot">4 / 8 · 演示　·　8 倍速，未剪辑</div>
 </section>
 
-<section class="s" data-say="做法分四层。工程层，解决移动和抓取：六个点位，三版模型，数据全是自己遥操作采的。软件层，是人怎么指挥它：二十步流程，可以断点续跑，还有我，语音助手。科学层，是测过的数字和查出来的问题。应用层，是操作票：进红区前、夹住后、洗消后，我各问一次，没人回答各有默认做法。">
- <div class="k">05 · 做法</div><h1>分<em>四层</em>来讲</h1>
- <div class="grid g4">
-  <div class="c"><div class="n">01 工程层</div><h3>移动和抓取</h3><p>上肢、底盘解耦。6 个点位按键标定。三版模型：V1 右手 453 段，V2 双手，V3 207 段并修掉闲手问题。</p></div>
-  <div class="c"><div class="n">02 软件层</div><h3>怎么指挥它</h3><p>一趟拆成 20 步，没夹住重抓，可断点续跑。语音助手 Adam：会动的指令先复述，说「停」立即停。</p></div>
-  <div class="c"><div class="n">03 科学层</div><h3>数字和假设</h3><p>推理 187 → 98 ms。从数据里查出「闲手指令记错」并修正。还没验证的假设直接标出来。</p></div>
-  <div class="c"><div class="n">04 应用层</div><h3>操作票</h3><p>进红区前、夹住后、洗消后各问一次。借鉴电力行业：一项一项执行，一项一项确认。</p></div>
+<section class="s" data-say="做法分四层。工程层，解决移动和抓取：六个点位，三版模型，数据全是自己遥操作采的。软件层，是人怎么指挥它：二十步流程，可以断点续跑，还有我，语音助手。科学层，是测过的数字。应用层，是操作票：进红区前、夹住后、洗消后，我各问一次，没人回答各有默认做法。">
+ <h1>分四层来讲</h1>
+ <div class="tiles">
+  <div><img src="/media/floor.jpg" alt=""><b>工程层</b><span>手和腿分开。6 个点位按键标定，三版模型，示范全是自己采的。</span></div>
+  <div><img src="/media/ui_adam.jpg" alt=""><b>软件层</b><span>一趟拆成 20 步，可断点续跑。语音助手 Adam：先复述再动，说停就停。</span></div>
+  <div><img src="/media/work.jpg" alt=""><b>科学层</b><span>测过的数字：推理 187 → 98 ms，沙包检出 98.5%，回环误差 4.5 cm。</span></div>
+  <div><img src="/media/p_hero.jpg" alt=""><b>应用层</b><span>操作票：关键步骤先问人。换成巡检、取样，是同一套框架。</span></div>
  </div>
- <table class="tk" style="margin-top:22px"><tr><th>操作票三问</th><th>确认</th><th>不确认，或 30 秒没人答</th></tr>
-  <tr><td>进红区之前</td><td>进去</td><td>不进去，回起点</td></tr><tr><td>夹住沙包之后</td><td>带回</td><td>放回原处，洗消后返回</td></tr><tr><td>洗消之后</td><td>放桌面 / 交给人</td><td>默认放到桌面</td></tr></table>
  <div class="foot">5 / 8 · 做法</div>
 </section>
 
-<section class="s" data-say="这些是测过的数字。在英特尔 B70 上，单次推理的中位数从一百八十七毫秒降到九十八毫秒，模型输出几乎不变。右手抓的时候左臂往下掉，这个问题我们从数据里查到原因，修正以后，离线对比闲手的偏离从十三度降到零点七度。沙包检出率百分之九十八点五。底盘走一圈回到原点，误差四点五厘米。">
+<section class="s" data-say="这些是测过的数字。在英特尔 B70 上，单次推理的中位数从一百八十七毫秒降到九十八毫秒，模型输出几乎不变。第一版模型离线打分，夹爪开合的时机和人一致的比例是百分之九十八点七。沙包检出率百分之九十八点五。底盘走一圈回到原点，误差四点五厘米。">
  <div class="k">06 · 证据</div><h1>测过的<em>数字</em></h1>
  <div class="grid g4" style="margin-top:6px">
   <div class="c"><div class="big">187 <span class="arrow">→</span> 98 <small>ms</small></div><p>B70 单次推理中位数，输出关节角相差 &lt; 0.06°</p></div>
-  <div class="c"><div class="big">13° <span class="arrow">→</span> 0.7°</div><p>闲手被指挥偏离的角度，V1 对 V3，离线 45 次预测</p></div>
+  <div class="c"><div class="big">98.7<small>%</small></div><p>夹爪开合时机与人一致，V1 离线 160 次预测</p></div>
   <div class="c"><div class="big">98.5<small>%</small></div><p>红色沙包检出率，453 帧录制画面</p></div>
   <div class="c"><div class="big">4.5 <small>cm</small></div><p>点位回环闭合误差，真机一圈约 6 米</p></div>
  </div>
  <div class="grid g2" style="margin-top:20px;align-items:start">
-  <div><img class="fig" src="/media/loss_v3_1116.png" alt="" style="height:290px;object-fit:contain"><div class="cap">V3 训练曲线：16000 步，4×A100</div></div>
-  <div><img class="fig" src="/media/field_measured_1116.png" alt="" style="height:290px;object-fit:contain"><div class="cap">场地与点位（卷尺实测）</div></div>
+  <div><img class="fig" src="/media/work.jpg" alt="" style="height:300px;object-fit:cover;object-position:50% 78%"><div class="cap">机器人头部相机的画面：绿框是找到的沙包，黄框是模型见过的范围</div></div>
+  <div><img class="fig" src="/media/field_measured_1116.png" alt="" style="height:300px;object-fit:contain"><div class="cap">场地与点位（卷尺实测）</div></div>
  </div>
- <div class="foot">6 / 8 · 证据　·　离线对比用的是训练过的画面，说明「学会了」，不是成功率</div>
+ <div class="foot">6 / 8 · 证据　·　抓取成功率还没有成规模的统计</div>
 </section>
 
 <section class="s" data-say="也要如实说边界。抓取成功率，我们还没有成规模的统计。交到人手里的动作没有训练好，现在一律放到桌面。路线是固定的，没有做避障。推理优化只在第一版模型上验证过。下一步，先补交付动作，加上握稳才松爪的判断，再把能抓的范围扩大。">
@@ -234,11 +240,11 @@ body.hasimg #route{right:640px}body.hasimg #ctl span{color:#fff}
  </div>
  <div class="foot">3 / 8 · 方法总览</div>
 </section>
-<section class="s pp" data-say="底盘这边，我们从遥操作录制里拟合出运动学矩阵，拟合优度在零点九九五以上。标定不用尺子，操作员把车停到地面记号上按键记点，回到起点时的偏差就是可信度。上肢这边，数据设计迭代了三版：从只有合爪，到完整的找、下、夹、移四步，再到修正闲手指令。">
+<section class="s pp" data-say="底盘这边，我们从遥操作录制里拟合出运动学矩阵，拟合优度在零点九九五以上。标定不用尺子，操作员把车停到地面记号上按键记点，回到起点时的偏差就是可信度。上肢这边，数据设计迭代了三版：从只有合爪，到完整的找、下、夹、移四步，再把数据加量。">
  <div class="k">3 · 方法细节</div><h1>底盘怎么标，数据怎么改</h1>
  <div class="grid g2">
   <div class="c"><h3>底盘通道</h3><ul><li><b>运动学辨识</b>：由遥操作录制的底盘速度指令与三轮电机数据，最小二乘拟合 3×3 矩阵，R² &gt; 0.995</li><li><b>按键标定</b>：VR 遥操作停到地面记号，按一次手柄记一个点；闭合误差作为可信度</li><li><b>路线规则</b>：先退到安全线 → 横移 → 再前进，全程车头朝桌</li><li><b>安全</b>：限速、方向试探、数据过期即停</li></ul></div>
-  <div class="c"><h3>上肢通道：数据设计的迭代</h3><table class="sm"><tr><th>版本</th><th>示范</th><th>改了什么</th></tr><tr><td>V1</td><td>453 段，右手</td><td>只有「下探 + 合爪」，约 4 秒</td></tr><tr><td>V2</td><td>98 段，双手</td><td>完整四步「找 → 下 → 夹 → 移」，按指令选手</td></tr><tr><td>V3</td><td>207 段，双手</td><td>修正闲手指令；数据加量</td></tr></table><p style="margin-top:12px">自动筛选：按四步规则逐段检查，合格率约 87%；自动识别左右手并打对应提示词。</p></div>
+  <div class="c"><h3>上肢通道：数据设计的迭代</h3><table class="sm"><tr><th>版本</th><th>示范</th><th>改了什么</th></tr><tr><td>V1</td><td>453 段，右手</td><td>只有「下探 + 合爪」，约 4 秒</td></tr><tr><td>V2</td><td>98 段</td><td>完整四步「找 → 下 → 夹 → 移」，约 10 秒</td></tr><tr><td>V3</td><td>207 段</td><td>同样的做法，数据加量</td></tr></table><p style="margin-top:12px">自动筛选：按四步规则逐段检查（伸手距离、下探量、夹爪只合一次、夹住后抬起并保持），合格率约 87%。</p></div>
  </div>
  <div class="foot">4 / 8 · 方法细节</div>
 </section>
@@ -252,14 +258,14 @@ body.hasimg #route{right:640px}body.hasimg #ctl span{color:#fff}
  
  <div class="foot">5 / 8 · 实验</div>
 </section>
-<section class="s pp" data-say="一个从数据里查出来的问题。真机上右手抓的时候，左臂会往下掉。我们发现录右手时，闲着的左臂记录的指令和真实位置差了大约零点八弧度，模型把它学进去了。把闲手指令改成真实位置重新训练以后，离线四十五次预测里，闲手偏离的中位数从零点二三弧度降到零点零一二弧度。">
- <div class="k">5 · 分析</div><h1>闲手指令偏差：发现、修正、对比</h1>
- <div class="grid g2" style="align-items:start">
-  <div class="c"><h3>现象与原因</h3><ul><li>现象：右手抓取时，左臂缓慢下垂</li><li>原因：录右手时，闲置左臂记录的「指令」与真实位置相差约 0.8 rad，模型学到了这一偏差</li><li>修正：把数据中闲手的指令改为其真实位置，重新训练（V3）；部署时不抓的手保持原位</li></ul></div>
-  <div><table><tr><th>右手抓取时的闲手（左臂）</th><th>V1</th><th>V3</th></tr><tr><td>偏离实际位置（中位数）</td><td>0.23 rad（≈13°）</td><td><b>0.012 rad（≈0.7°）</b></td></tr><tr><td>偏离 &gt; 0.2 rad 的比例</td><td>76%</td><td><b>4%</b></td></tr><tr><td>最差一次</td><td>0.40 rad</td><td>0.54 rad</td></tr></table>
-  <p class="lead" style="font-size:20px;margin-top:12px">条件：V3 数据集 15 段右手示范 × 3 帧 = 45 次预测。画面来自 V3 训练集，结论是「偏差已被修正」，不代表抓取成功率。V3 仍有 2 次较大偏离，部署侧的保持补丁继续启用。</p></div>
- </div>
- <div class="foot">6 / 8 · 分析</div>
+<section class="s pp hero w" data-say="工作区接口是衔接底盘和上肢的地方。头部相机按颜色、形状和桌布背景找到沙包，在四百五十三帧录制画面上检出率是百分之九十八点五。工作区用训练数据里沙包出现的图像范围来定义。上机时判断沙包是不是落在这个范围里，落进去才启动上肢模型，否则先由底盘微调。">
+ <h1>工作区接口：从「到附近」到「可以抓」</h1>
+ <div class="pt"><b>检测</b>颜色 + 形状 +「周围是桌布」约束，左右眼互相印证。检出率 98.5%（453 帧录制画面）。</div>
+ <div class="pt"><b>工作区的定义</b>训练数据第 1 帧中沙包出现的图像范围（图中黄框，黄点为各段示范）。</div>
+ <div class="pt"><b>判定</b>沙包（绿框）落在工作区内才启动上肢模型；否则给出偏差方向，由底盘微调。</div>
+ <div class="pt"><b>边界</b>这一步保证模型工作在见过的范围内；对抓取成功率的提升尚未做对照实验。</div>
+ <img class="heroimg" src="/media/work.jpg" alt="" style="object-position:55% 100%">
+ <div class="foot">6 / 8 · 工作区接口</div>
 </section>
 <section class="s pp" data-say="端侧推理。在不改模型权重、不减少去噪步数的前提下，我们做了三件事：三路画面合批，图像缩放改写，把十步去噪录成计算图重放。同步策略调用的中位数从一百八十七毫秒降到九十八毫秒，降幅百分之四十八；优化前后左右臂关节最大相差约零点零五度。">
  <div class="k">6 · 端侧推理</div><h1>Intel B70 上的推理优化</h1>
@@ -272,7 +278,7 @@ body.hasimg #route{right:640px}body.hasimg #ctl span{color:#fff}
 <section class="s pp" data-say="最后是贡献和局限。贡献有五点：上肢与底盘解耦，不用尺子的按键标定，以数据设计驱动的模型迭代，带记忆和操作票确认的任务编排，以及端侧推理优化。局限也有四点：抓取成功率没有成规模统计，人机交付动作没有训练，没有动态避障，推理优化只在第一版模型上验证过。谢谢。">
  <div class="k">7 · 结论</div><h1>贡献与局限</h1>
  <div class="grid g2">
-  <div class="c"><h3>贡献</h3><ul><li>上肢–底盘动作解耦：底盘无需任何示范数据</li><li>不用尺子的关键点标定：真机闭合 4.5 cm</li><li>以数据设计驱动的 VLA 迭代：四步示范、自动筛选、闲手指令修正</li><li>带记忆的任务编排：重抓、断点续跑、操作票三问</li><li>端侧实时推理：P50 降低 47.8%，输出基本一致</li></ul></div>
+  <div class="c"><h3>贡献</h3><ul><li>上肢–底盘动作解耦：底盘无需任何示范数据</li><li>不用尺子的关键点标定：真机闭合 4.5 cm</li><li>以数据设计驱动的 VLA 迭代：四步示范、自动筛选</li><li>带记忆的任务编排：重抓、断点续跑、操作票三问</li><li>端侧实时推理：P50 降低 47.8%，输出基本一致</li></ul></div>
   <div class="c"><h3>局限与下一步</h3><ul><li>抓取成功率尚无成规模统计</li><li>人机交付（递到手里、握稳才松爪）未训练，现放桌面</li><li>路线固定，无动态避障</li><li>推理优化仅在 V1 上验证</li><li>下一步：交付动作；停位–起始姿态对齐的对照实验；扩大可抓范围</li></ul></div>
  </div>
  <div class="foot">8 / 8 · 结论　·　项目介绍页 huaikesong.winnielyu.com</div>
@@ -280,7 +286,7 @@ body.hasimg #route{right:640px}body.hasimg #ctl span{color:#fff}
 </div>
 
 <div class="deck" data-v="story">
-<section class="s st1 hero" data-say="各位老师好，我叫 Adam，今年四十八小时大。前天下午一点，我还不存在。现在，我是这台机器人的耳朵和嘴，要带大家看它怎么替人进危险区，把东西取回来。接下来四分钟，我讲四个故事：一个决定，一个错误，一次提速，和一条规矩。">
+<section class="s st1 hero" data-say="各位老师好，我叫 Adam，今年四十八小时大。前天下午一点，我还不存在。现在，我是这台机器人的耳朵和嘴，要带大家看它怎么替人进危险区，把东西取回来。接下来四分钟，我讲四个故事：一个决定，一个难题，一次提速，和一条规矩。">
  <div class="k">ADAM2.0 · 一个 48 小时大的机器人助手</div>
  <div style="display:flex;flex-direction:column;justify-content:center;flex:1">
   <div><h1 class="xl">我今年<br><em>48 小时</em>大</h1><p class="lead">前天下午一点，我还不存在。<br>现在我要替人进危险区，把东西取回来。</p>
@@ -289,50 +295,45 @@ body.hasimg #route{right:640px}body.hasimg #ctl span{color:#fff}
  </div>
  <div class="foot">1 / 8 · 开场</div>
 </section>
-<section class="s st1" data-say="这是我的四十八小时。十四号晚上，队友们戴着头显，一条一条教我抓沙包，教了四百五十三遍。夜里场地断电，人回去睡觉，云端四张显卡接着训练。十五号上午十点四十四分，我的手第一次自己动了起来。之后又训了两版，最后一版今天早上八点十九分才训完。">
- <div class="k">时间线</div><h1>我的<em>48 小时</em></h1>
- <div class="tl">
-  <div><b>11-14 13:00</b><span>开赛</span></div>
-  <div><b>11-14 晚</b><span>遥操作采集 453 段示范</span></div>
-  <div><b>11-14 23:31</b><span>V1 开训，人去睡觉，4×A100 不睡</span></div>
-  <div class="hi"><b>11-15 10:44</b><span>手臂第一次在真机上自己动起来</span></div>
-  <div><b>11-15 18:43</b><span>V2 训完：左右手都会</span></div>
-  <div><b>11-15 21:50</b><span>V3 开训：修掉闲手问题</span></div>
-  <div class="hi"><b>11-16 08:19</b><span>V3 训完，距封版不到 5 小时</span></div>
-  <div><b>11-16 13:00</b><span>封版，见各位老师</span></div>
+<section class="s st1 hero" data-say="这是我的四十八小时。十四号晚上，队友们戴着头显，一条一条教我抓沙包，教了四百五十三遍。夜里场地断电，人回去睡觉，云端四张显卡接着训练。十五号上午十点四十四分，我的手第一次自己动了起来。之后又训了两版，最后一版今天早上八点十九分才训完。">
+ <h1>我的 48 小时</h1>
+ <div class="tl one">
+  <div><b>11-14 晚</b><span>队友戴着头显，教了我 453 遍</span></div>
+  <div><b>11-14 23:31</b><span>第一版开训。人去睡觉，4 张 A100 不睡</span></div>
+  <div class="hi"><b>11-15 10:44</b><span>我的手第一次自己动起来</span></div>
+  <div><b>11-15 白天到夜里</b><span>补教完整动作，又训了两版</span></div>
+  <div class="hi"><b>11-16 08:19</b><span>最后一版训完，距封版不到 5 小时</span></div>
  </div>
+ <img class="heroimg" src="/media/p_hero.jpg" alt="">
  <div class="foot">2 / 8 · 时间线</div>
 </section>
-<section class="s st1" data-say="第一个故事，是一个决定：不让一个模型全包。让模型同时学会走和抓，四十八小时里数据根本采不够。所以我们把腿交给程序，按标好的六个点位走；把手交给模型，看着画面去抓。采来的每一条示范，都用在抓这一件事上。走一圈回到原点，误差四点五厘米。">
- <div class="k">故事一 · 一个决定</div><h1>不让一个模型<em>全包</em></h1>
- <div class="grid g2" style="align-items:center">
-  <div><div class="vs"><div class="c"><div class="n">腿：程序</div><h3>6 个点位，按键标定</h3><p>不用尺子：遥操作停到地面记号，按一下手柄。走一圈回到原点，误差 4.5 cm。<b>一条示范都不需要。</b></p></div>
-   <div class="c" style="margin-top:18px;border-color:var(--run)"><div class="n">手：π0.5 模型</div><h3>看着画面直接出动作</h3><p>3 路相机 + 一句指令 → 找、下、夹、移。<b>所有示范都花在这里。</b></p></div></div></div>
-  <div><img class="fig" src="/media/field_measured_1116.png" alt=""><div class="cap">场地与 6 个点位（卷尺实测）。地上的红、黄、绿胶带就是三个区。</div></div>
- </div>
+<section class="s st1 hero w" data-say="第一个故事，是一个决定：不让一个模型全包。让模型同时学会走和抓，四十八小时里数据根本采不够。所以我们把腿交给程序，按标好的六个点位走；把手交给模型，看着画面去抓。采来的每一条示范，都用在抓这一件事上。走一圈回到原点，误差四点五厘米。">
+ <div class="tag">故事一 · 一个决定</div><h1>不让一个模型全包</h1>
+ <div class="pt"><b>腿交给程序</b>6 个点位，遥操作停到地面记号，按一下手柄就记下。走一圈回到原点，误差 4.5 cm。</div>
+ <div class="pt"><b>手交给模型</b>看着 3 路相机画面，直接出动作：找、下、夹、移。</div>
+ <div class="pt"><b>所以</b>采来的每一条示范，都用在「抓」这一件事上。</div>
+ <img class="heroimg fit" src="/media/field_measured_1116.png" alt="">
  <div class="foot">3 / 8 · 一个决定</div>
 </section>
-<section class="s st1" data-say="第二个故事，是一个错误。有一版模型，右手去抓沙包，左手自己慢慢往下掉，像在偷偷鞠躬。队友回数据里查，发现录右手的时候，闲着的左手被记错了指令，差了零点八弧度。模型学得特别认真，连错的也学会了。改正数据重新训练以后，这个偏离从十三度降到了零点七度。">
- <div class="k">故事二 · 一个错误</div><h1>左手在<em>偷偷鞠躬</em></h1>
- <div class="grid g3" style="align-items:stretch">
-  <div class="c"><div class="n">现象</div><h3>右手抓，左臂往下掉</h3><p>真机上反复出现。不是硬件问题。</p></div>
-  <div class="c"><div class="n">原因</div><h3>教材印错了</h3><p>录右手时，闲着的左臂记下的「指令」和真实位置差了约 0.8 弧度。模型把错的也学会了。</p></div>
-  <div class="c" style="border-color:var(--ok)"><div class="n" style="color:var(--ok)">修正</div><h3>改数据，重新训</h3><p>把闲手的指令改成它的真实位置，训出 V3。</p></div>
- </div>
- <div class="grid g2" style="margin-top:24px"><div class="c"><div class="big">13° <span class="arrow">→</span> 0.7°</div><p>闲手被指挥偏离的角度（中位数），V1 对 V3，离线 45 次预测</p></div><div class="c"><div class="big">76% <span class="arrow">→</span> 4%</div><p>偏离超过 0.2 弧度的比例。离线对比，不是成功率</p></div></div>
- <div class="foot">4 / 8 · 一个错误</div>
+<section class="s st1 hero w" data-say="第二个故事，是一个难题。我的相机没有深度，看得见沙包，却量不出它有多远，而且它每次摆的位置都不一样。我们的办法在这张图里：黄框，是训练的时候沙包出现过的范围；绿框，是我现在找到的沙包。绿框落进黄框，我才下手去抓；没落进去，就先把车挪一挪。">
+ <div class="tag">故事二 · 一个难题</div><h1>看得见，<br>量不出远近</h1>
+ <div class="pt"><b>难在哪</b>相机没有深度；沙包每次摆的位置都不一样。</div>
+ <div class="pt"><b>图里的两个框</b>黄框：训练时沙包出现过的范围。绿框：现在找到的沙包。</div>
+ <div class="pt"><b>规则</b>绿框落进黄框才下手；没落进去，先把车挪一挪。</div>
+ <div class="big" style="margin-top:22px">98.5<small>%</small> <small style="font-size:22px">沙包检出率，453 帧录制画面</small></div>
+ <img class="heroimg" src="/media/work.jpg" alt="" style="object-position:55% 100%">
+ <div class="foot">4 / 8 · 一个难题　·　这是我头部相机看到的画面</div>
 </section>
-<section class="s st1" data-say="第三个故事，是一次提速。我的手每秒要执行四十五步动作，模型算一次却要将近两百毫秒，再慢一点动作就接不上。队友没有改模型，只是把重复的十步计算录成一张图，直接重放。单次推理从一百八十七毫秒降到九十八毫秒，输出几乎一模一样。">
- <div class="k">故事三 · 一次提速</div><h1>没改模型，<em>快了一倍</em></h1>
- <div class="grid g2" style="align-items:center">
-  <div><div class="c"><div class="big" style="font-size:84px">187 <span class="arrow">→</span> 98 <small>ms</small></div><p style="font-size:24px">Intel B70 上单次推理的中位数。输出的关节角和优化前最大相差约 0.05°。</p></div>
-   <div class="c" style="margin-top:18px"><p style="font-size:23px">预算是 267 ms（12 步动作的时间）。优化前最慢的 5% 是 258 ms，贴着线；优化后是 109 ms。</p></div></div>
-  <div class="c"><h3>做了三件事</h3><ul><li>头部和两只手腕的画面，合成一批算</li><li>图像缩放换了更快的实现</li><li>把重复 10 次的去噪计算录成计算图，直接重放</li></ul><p style="margin-top:14px;color:var(--mut)">只在 V1 模型上验证过；用录制数据测量，不含机器人执行时间。</p></div>
- </div>
- <div class="foot">5 / 8 · 一次提速</div>
+<section class="s st1 hero w" data-say="第三个故事，是一次提速。我的手每秒要执行四十五步动作，模型算一次却要将近两百毫秒，再慢一点动作就接不上。队友没有改模型，只是把重复的十步计算录成一张图，直接重放。单次推理从一百八十七毫秒降到九十八毫秒，输出几乎一模一样。">
+ <div class="tag">故事三 · 一次提速</div><h1>没改模型，<br>快了一倍</h1>
+ <div class="big" style="font-size:112px;margin:6px 0 8px">187 → 98 <small>ms</small></div>
+ <div class="pt"><b>怎么做的</b>头部和两只手腕的画面合成一批算；重复 10 次的计算录下来直接重放。</div>
+ <div class="pt"><b>输出变没变</b>关节角最大只差约 0.05°。</div>
+ <div class="mos"><img src="/media/head.jpg" alt="" style="grid-column:1/3"><img src="/media/wrist_l.jpg" alt=""><img src="/media/wrist_r.jpg" alt=""><span>我同时在看的三路画面：头部、左手腕、右手腕</span></div>
+ <div class="foot">5 / 8 · 一次提速　·　只在第一版模型上验证过</div>
 </section>
 <section class="s st1" data-say="第四个故事，是一条规矩：危险的地方我去，拍板的事你来。操作票模式下，我会问三次。进红区之前问一次，你不点头，我不进去。夹住沙包之后问一次，你不点头，我把它放回原处。洗消之后再问一次，放桌面还是交给你。还有一句话不用确认：你说停，我就停。">
- <div class="k">故事四 · 一条规矩</div><h1>你不点头，<em>我不进去</em></h1>
+ <div class="tag">故事四 · 一条规矩</div><h1>你不点头，我不进去</h1>
  <table class="tk"><tr><th>我会问三次</th><th>你点头</th><th>你不点头，或 30 秒没人答</th></tr>
   <tr><td>① 进红区之前</td><td>进去</td><td>不进去，回起点</td></tr><tr><td>② 夹住沙包之后</td><td>带回</td><td>把沙包放回原处，洗消后返回</td></tr><tr><td>③ 洗消之后</td><td>放桌面 / 交给你</td><td>默认放到桌面</td></tr></table>
  <div class="grid g3" style="margin-top:26px"><div class="c"><h3>先复述，再动</h3><p>会让机器人动的指令，我先说一遍，等你确认。</p></div><div class="c" style="border-color:var(--bad)"><h3>说停就停</h3><p>这一句不需要确认，立即生效。</p></div><div class="c"><h3>断了能接上</h3><p>20 步流程，没夹住重抓，失败后从断点接着走。</p></div></div>
@@ -369,7 +370,7 @@ function fit(){const k=Math.min(innerWidth/1600,innerHeight/900);$('fit').style.
 addEventListener('resize',fit);fit();
 const ZC=['var(--zg)','var(--zr)','var(--zy)','var(--zg)'],ZN=['绿区 · 出发','红区 · 取物','黄区 · 洗消','绿区 · 放下'],ZW=[.25,.3,.2,.25];
 function route(){let x=0;$('route').innerHTML=ZW.map((w,k)=>{const h=`<i class="seg" style="left:${x*100}%;width:${w*100}%;background:${ZC[k]}"></i><span class="lab" style="left:${x*100}%">${ZN[k]}</span>`;x+=w;return h}).join('')+'<i class="me" id="me"></i>'}
-function show(i){cur=Math.max(0,Math.min(S.length-1,i));{const f=S.length>1?cur/(S.length-1):0;let a=0,z=0;for(let k=0;k<ZW.length;k++){if(f<=a+ZW[k]+1e-6){z=k;break}a+=ZW[k];z=k}document.querySelectorAll('.s').forEach(e=>e.style.setProperty('--zc',ZC[z]));$('me').style.left=(f*100)+'%';$('me').dataset.n=cur+1;document.body.classList.toggle('hasimg',S[cur].classList.contains('hero'))}S.forEach((s,k)=>{s.classList.toggle('on',k===cur);s.querySelectorAll('video').forEach(v=>{if(k===cur){v.currentTime=0;v.play().catch(()=>{})}else v.pause()})});$('pg').textContent=(cur+1)+' / '+S.length;$('pb').style.width=(100*(cur+1)/S.length)+'%'}
+function show(i){cur=Math.max(0,Math.min(S.length-1,i));{const f=S.length>1?cur/(S.length-1):0;let a=0,z=0;for(let k=0;k<ZW.length;k++){if(f<=a+ZW[k]+1e-6){z=k;break}a+=ZW[k];z=k}document.querySelectorAll('.s').forEach(e=>e.style.setProperty('--zc',ZC[z]));$('me').style.left=(f*100)+'%';$('me').dataset.n=cur+1;const H=S[cur].classList.contains('hero');document.body.classList.toggle('hasimg',H);$('route').style.right=(H?(S[cur].classList.contains('w')?880:640):520)+'px'}S.forEach((s,k)=>{s.classList.toggle('on',k===cur);s.querySelectorAll('video').forEach(v=>{if(k===cur){v.currentTime=0;v.play().catch(()=>{})}else v.pause()})});$('pg').textContent=(cur+1)+' / '+S.length;$('pb').style.width=(100*(cur+1)/S.length)+'%'}
 function stopSound(){token++;if(audio){audio.pause();audio=null}clearTimeout(timer);document.body.classList.remove('talk')}
 function go(d){const was=playing;stopSound();show(cur+d);if(was)narrate()}
 async function narrate(){const my=++token,t=S[cur].dataset.say||'';$('sub').textContent=t;document.body.classList.add('talk');
