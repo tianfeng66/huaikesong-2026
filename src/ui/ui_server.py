@@ -427,7 +427,7 @@ def voice_op(text, who):
     if any(k in t for k in ("讲解", "汇报", "技术报告", "路演", "幻灯", "ppt", "PPT", "讲一遍", "开始介绍")) and not running:
         return {"say": "", "action": "slides"}             # the Adam page opens the slide deck and Adam narrates it
     if any(k in t for k in ("演示", "视频", "看看效果", "放电影", "放一下")):
-        return {"say": voice_say("好，给你看两段真机演示，八倍速播放。左边是持物搬运，右边是空手出发、取物后搬运。", "kb"), "action": "video"}
+        return {"say": "", "action": "video"}             # the Adam page opens the narrated demo reel full screen; no spoken reply, the reel has its own narration
     faq_load()
     hits = wiki_search(t, 2)
     wiki_ans = lambda h: {"say": voice_say(f"资料里是这样写的：{wiki_brief(h['text'], t, 170)}", "kb"), "action": "wiki", "hits": [{k: x[k] for k in ("id", "doc", "title", "score")} for x in hits]}

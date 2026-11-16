@@ -71,7 +71,7 @@ body.fs #chat{height:100%;min-height:160px}body.fs .wrap>div:last-child>.card:fi
 body.fs .b{font-size:20px;max-width:80%}
 body.fs .st{font-size:17px;padding:5px 10px}
 body.fs .chip{font-size:17px}body.fs h2{font-size:17px}
-body.fs .foot{display:none}
+body.fs .foot{display:none}body.fs #vid{display:none !important}
 
 /* ---- agent-flow task status ---- */
 #steps{display:block;max-height:none;overflow:visible}
@@ -106,7 +106,7 @@ body.fs .ph{width:96px;font-size:17px}body.fs .nd{width:50px;height:50px;font-si
 </style></head><body>
 <div id="gate" class="card" hidden><h2>输入队伍口令</h2><div class="row"><input id="key" type="password" placeholder="口令"><button class="chip" onclick="enter()">进入</button></div><div id="gerr" style="color:var(--bad);margin-top:8px"></div></div>
 <div id="app" hidden>
-<div class="top"><i class="dot"></i><b>Adam</b><span>危境取物 · 机器人助手 · Adam2.0 队</span><div class="pills" id="pills"></div><button class="fsbtn" onclick="deck(true)">📽 技术报告</button><button class="fsbtn" id="fsb" onclick="fs()">⛶ 全屏</button></div>
+<div class="top"><i class="dot"></i><b>Adam</b><span>危境取物 · 机器人助手 · Adam2.0 队</span><div class="pills" id="pills"></div><button class="fsbtn" onclick="reel(true)">▶ 演示视频</button><button class="fsbtn" onclick="deck(true)">📽 技术报告</button><button class="fsbtn" id="fsb" onclick="fs()">⛶ 全屏</button></div>
 <div class="wrap">
  <div class="card">
   <div class="stage"><canvas id="bot" width="760" height="760" style="display:block;margin:0 auto;width:100%;max-width:400px;aspect-ratio:1"></canvas></div>
@@ -118,12 +118,13 @@ body.fs .ph{width:96px;font-size:17px}body.fs .nd{width:50px;height:50px;font-si
  </div>
  <div style="display:grid;gap:16px;align-content:start">
   <div class="card"><h2>对话</h2><div id="chat"></div></div>
-  <div class="card" id="vid" style="display:none"><h2>真机演示（8 倍速）<a href="#" onclick="$('vid').style.display='none';return false" style="float:right">收起</a></h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><video controls muted playsinline preload="none" poster="/media/demo01.jpg" src="/media/demo01_8x.mp4" style="width:100%;border-radius:10px;max-height:420px;background:#000"></video><video controls muted playsinline preload="none" poster="/media/demo02.jpg" src="/media/demo02_8x.mp4" style="width:100%;border-radius:10px;max-height:420px;background:#000"></video></div></div>
+  <div class="card" id="vid"><h2>演示视频（约 50 秒，Adam 讲解）<a href="#" onclick="$('vid').style.display='none';document.querySelector('#vid video').pause();return false" style="float:right">收起</a></h2><video controls playsinline preload="metadata" poster="/media/demo_reel.jpg" src="/media/demo_reel.mp4" style="width:100%;border-radius:10px;background:#000;display:block"></video><p style="color:var(--mut);font-size:13px;margin:8px 0 0">分四个环节：出发进红区 → 抓取 → 带离红区 → 持物搬运。8 倍速真机实拍。原始两段：<a href="/media/demo01_8x.mp4" target="_blank">持物搬运</a> · <a href="/media/demo02_8x.mp4" target="_blank">取物后搬运</a></p></div>
   <div class="card"><h2>任务状态 <span id="mstat"></span></h2><div class="bar"><div id="prog"></div></div><div id="steps"><span style="color:var(--mut)">还没有任务。说“取沙包”开始。</span></div>
   <p class="foot" style="color:var(--mut);font-size:13px;margin:10px 0 0">最近操作 <span id="lop">—</span> · 位置 <span id="pos">—</span> · 模型 <span id="model">—</span> · <span id="michint"></span><a href="/wiki" target="_blank">项目知识库</a> · <a href="/">打开完整控制台</a></p></div>
  </div>
 </div>
 </div>
+<div id="reel" style="display:none;position:fixed;inset:0;z-index:50;background:#000"><video id="reelv" controls playsinline preload="metadata" poster="/media/demo_reel.jpg" src="/media/demo_reel.mp4" style="width:100%;height:100%;object-fit:contain"></video><button onclick="reel(false)" style="position:fixed;left:14px;top:14px;z-index:51;border:1px solid #555;background:rgba(24,24,24,.85);color:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-size:16px;cursor:pointer">✕ 回到 Adam</button></div>
 <div id="deck" style="display:none;position:fixed;inset:0;z-index:50;background:#0a1322"><iframe id="deckf" style="width:100%;height:100%;border:0" allow="autoplay; fullscreen"></iframe><button onclick="deck(false)" style="position:fixed;left:14px;bottom:14px;z-index:51;border:1px solid var(--line);background:rgba(24,40,64,.92);color:var(--ink);border-radius:999px;padding:8px 16px;font:inherit;font-size:16px;cursor:pointer">✕ 回到 Adam</button></div>
 <script>
 const $=id=>document.getElementById(id);let KEY=sessionStorage.getItem('k')||localStorage.getItem('adam_k')||'',WHO=sessionStorage.getItem('w')||'助手';
@@ -137,6 +138,8 @@ let talking=false,state='idle',lastN=-1,seenSpeech=0;
 const COL={idle:'#4ade80',ask:'#fbbf24',run:'#60a5fa',bad:'#f87171',off:'#93a4bd'};
 function fs(on){const b=document.body;on=on===undefined?!b.classList.contains('fs'):on;b.classList.toggle('fs',on);$('fsb').textContent=on?'退出全屏':'⛶ 全屏';try{if(on&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('fs'))fs(false)});document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))fs()});
+function reel(on){const d=$('reel'),v=$('reelv');if(on){if(curAudio){curAudio.pause();curAudio=null}document.querySelectorAll('#vid video').forEach(x=>x.pause());d.style.display='block';v.currentTime=0;v.play().catch(()=>{})}else{v.pause();d.style.display='none'}}
+$('reelv').addEventListener('ended',()=>setTimeout(()=>reel(false),1200));addEventListener('keydown',e=>{if(e.key==='Escape'&&$('reel').style.display==='block')reel(false)});
 function deck(on,auto){const d=$('deck'),f=$('deckf');if(on){if(curAudio){curAudio.pause();curAudio=null}f.src='/slides'+(auto?'?auto=1':'');d.style.display='block';f.focus()}else{d.style.display='none';f.src='about:blank'}}
 addEventListener('message',e=>{if(e.data==='slides-close')deck(false)});
 
@@ -192,7 +195,7 @@ function draw(){const c=$('bot'),g=c.getContext('2d'),W=c.width,H=c.height;g.cle
  g.fillStyle=live?'#4ade80':'#93a4bd';g.font='22px sans-serif';g.textAlign='center';g.fillText(live?'● 实时姿态':'○ 示意姿态（没有实时关节数据）',W/2,H-18);
  requestAnimationFrame(draw)}
 requestAnimationFrame(draw);
-async function say_(t){t=t||$('t').value.trim();if(!t)return;$('t').value='';const j=await api('/api/voice',{text:t});if(j.say)speak(j.say);if(j.action==='slides'){deck(true,true);return}if(j.action==='video'){$('vid').style.display='block';document.querySelectorAll('#vid video').forEach(v=>{v.currentTime=0;v.play().catch(()=>{})})}tick()}
+async function say_(t){t=t||$('t').value.trim();if(!t)return;$('t').value='';const j=await api('/api/voice',{text:t});if(j.say)speak(j.say);if(j.action==='slides'){deck(true,true);return}if(j.action==='video'){reel(true)}tick()}
 let rec=null;
 function wav16(chunks,rate){let n=0;chunks.forEach(c=>n+=c.length);const all=new Float32Array(n);let o=0;chunks.forEach(c=>{all.set(c,o);o+=c.length});const m=Math.floor(n*16000/rate),out=new DataView(new ArrayBuffer(44+m*2));const W=(p,t)=>{for(let i=0;i<t.length;i++)out.setUint8(p+i,t.charCodeAt(i))};W(0,'RIFF');out.setUint32(4,36+m*2,true);W(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);out.setUint32(24,16000,true);out.setUint32(28,32000,true);out.setUint16(32,2,true);out.setUint16(34,16,true);W(36,'data');out.setUint32(40,m*2,true);for(let i=0;i<m;i++){const x=i*rate/16000,k=Math.floor(x),f=x-k,v=Math.max(-1,Math.min(1,(all[k]||0)*(1-f)+(all[k+1]||0)*f));out.setInt16(44+i*2,v*32767,true)}return out.buffer}
 async function micStop(){if(!rec)return;const r=rec;rec=null;r.node.disconnect();r.src.disconnect();r.stream.getTracks().forEach(t=>t.stop());$('mic').textContent='⏳';try{const res=await fetch('/api/asr',{method:'POST',headers:{'X-Key':KEY,'Content-Type':'audio/wav'},body:wav16(r.chunks,r.ctx.sampleRate)});const j=await res.json();r.ctx.close();if(j.text)await say_(j.text);else bub('bot','没听清，再说一次，或者打字告诉我。')}catch(e){bub('bot','识别出错了，可以打字告诉我。')}$('mic').textContent='🎤'}
