@@ -386,12 +386,12 @@ table.tk td:first-child:before{background:linear-gradient(var(--ink),var(--ink))
 <div id="route"></div>
 </div>
 <div id="sub"></div>
-<div id="ctl"><div id="vsw"><a href="?v=pitch" data-v="pitch">路演版</a><a href="?v=story" data-v="story">故事版</a><a href="?v=paper" data-v="paper">学术版</a></div><span id="pg"></span><button onclick="go(-1)">◀</button><button onclick="go(1)">▶</button><button class="pri" id="auto" onclick="auto_()">▶ 让 Adam 讲</button><button onclick="fs()">⛶</button></div>
+<div id="ctl"><div id="vsw"><a href="?v=story" data-v="story">故事版</a><a href="?v=pitch" data-v="pitch">路演版</a><a href="?v=paper" data-v="paper">学术版</a></div><span id="pg"></span><button onclick="go(-1)">◀</button><button onclick="go(1)">▶</button><button class="pri" id="auto" onclick="auto_()">▶ 让 Adam 讲</button><button onclick="fs()">⛶</button></div>
 <div id="bar"><i id="pb"></i></div>
 <div id="gate"><div><input id="key" type="password" placeholder="队伍口令"><button onclick="localStorage.setItem('adam_k',key.value);location.reload()">进入</button></div></div>
 <script>
 const $=id=>document.getElementById(id);const KEY=sessionStorage.getItem('k')||localStorage.getItem('adam_k')||'';
-const V=(new URLSearchParams(location.search).get('v'))||'pitch';const S=[...document.querySelectorAll('.deck[data-v="'+V+'"] .s')];document.querySelectorAll('#vsw a').forEach(a=>{a.classList.toggle('on',a.dataset.v===V);if(/auto=1/.test(location.search)===false&&parent!==window)a.href='?v='+a.dataset.v});let cur=0,playing=false,audio=null,timer=null,token=0;
+const V=(new URLSearchParams(location.search).get('v'))||'story';   // story = the deck the captain chose (2026-11-16)const S=[...document.querySelectorAll('.deck[data-v="'+V+'"] .s')];document.querySelectorAll('#vsw a').forEach(a=>{a.classList.toggle('on',a.dataset.v===V);if(/auto=1/.test(location.search)===false&&parent!==window)a.href='?v='+a.dataset.v});let cur=0,playing=false,audio=null,timer=null,token=0;
 
 /* stagger index for the explanation track + rolling numbers */
 function stage(sl){let i=0;sl.querySelectorAll('.lead,.pt,.c,.zone>div,.tiles>div,.tl>div,li,.box,.dn,table:not(.tk),.cap,video,img.fig,.big').forEach(e=>{if(e.closest('.c')&&e!==e.closest('.c')&&!e.matches('.c'))return;e.style.setProperty('--i',i++)});
