@@ -1,0 +1,20 @@
+12:10:21 guard armed for 6 s
+12:10:27 peak |effort| L [12.5, 3.8, 4.6, 4.4, 0.4, 0.3, 0.7] R [11.8, 4.7, 5.1, 4.5, 0.3, 0.1, 0.6]
+14:26:41 guard armed for 40 s
+14:56:01 guard armed for 55 s
+15:01:25 guard armed for 55 s
+15:13:31 guard armed for 55 s
+17:05:46 guard armed for 55 s
+17:07:05 guard armed for 55 s
+18:34:24 guard armed for 40 s
+18:40:46 guard armed for 55 s
+18:46:46 guard armed for 55 s
+00:12:13 guard armed for 55 s
+00:12:18 GUARD TRIPPED: 右臂 关节1 45>39 Nm -> stopping the model
+00:19:45 guard armed for 55 s
+00:25:24 guard armed for 55 s
+00:34:35 guard armed for 55 s
+00:45:56 guard armed for 55 s
+00:55:12 guard armed for 55 s
+01:01:51 guard armed for 55 s
+01:01:58 GUARD TRIPPED: 右臂 关节1 45>39 Nm -> stopping the model

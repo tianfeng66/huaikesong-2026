@@ -1,0 +1,12 @@
+{
+ "_note": "Targets come from frame 0 of the 453 training episodes (adam_v1). Signs and table thresholds must be confirmed on site.",
+ "target": {"u": 0.628, "v": 0.781, "disparity": 0.039},
+ "box": {"u": [0.488, 0.751], "v": [0.733, 0.837]},
+ "tolerance": {"u": 0.03, "v": 0.02},
+ "gain": {"vx_per_v": 0.30, "vy_per_u": 0.30},
+ "sign": {"vx": 1.0, "vy": -1.0},
+ "limit": {"vx": 0.03, "vy": 0.03, "backoff_vx": 0.03, "backoff_max_s": 15.0, "approach_max_s": 20.0},
+ "hold_s": 1.0,
+ "lost_stop_s": 0.4,
+ "table": {"calibrated": false, "raise_ok_centre_frac": null}
+}

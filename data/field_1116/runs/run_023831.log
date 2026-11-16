@@ -1,0 +1,57 @@
+[02:38:32.646] INFO: ============================================================
+[02:38:32.647] INFO: Teleavatar OpenPI Deployment
+[02:38:32.647] INFO: ============================================================
+[02:38:32.647] INFO: Policy server: ws://127.0.0.1:8000
+[02:38:32.647] INFO: Control frequency: 45.0 Hz
+[02:38:32.647] INFO: des_q interp publish: 200.0 Hz (ZOH-staircase fix)
+[02:38:32.647] INFO: Chassis control: ON (19-dim actions; limits vx 0.01 m/s, vy 0.01 m/s, wz 0.01 rad/s; zero velocity after 0.3 s without a command)
+[02:38:32.647] INFO: Real-Time Chunking: ON (async inference)
+[02:38:32.647] INFO: Prompt: 'Pick up the red sandbag.'
+[02:38:32.647] INFO: ============================================================
+[02:38:32.647] INFO: Waiting for server at ws://127.0.0.1:8000...
+[02:38:32.650] INFO: Connected to policy server. Metadata: {}
+1794710312.651645 [29]     python: selected interface "lo" is not multicast-capable: disabling multicast
+[02:38:32.679] INFO: Starting GStreamer pipeline: udpsrc port=8890 buffer-size=20000000 caps="application/x-rtp,media=video,clock-rate=90000,encoding-name=H265,payload=96" ! queue name=receive_queue max-size-buffers=2048 max-size-bytes=0 max-size-time=0 ! identity name=rtp_probe signal-handoffs=true silent=true ! rtph265depay ! h265parse config-interval=-1 disable-passthrough=true ! video/x-h265,stream-format=byte-stream,alignment=au ! identity name=h265_probe signal-handoffs=true silent=true ! queue name=decode_queue max-size-buffers=16 max-size-bytes=0 max-size-time=0 ! vah265dec name=va_decoder ! video/x-raw(memory:VAMemory),format=NV12  ! queue leaky=downstream max-size-buffers=1 max-size-bytes=0 max-size-time=0 ! appsink name=decoded_frames emit-signals=true max-buffers=1 drop=true sync=false
+[02:38:32.959] INFO: VA frame taker ready (buffers=14.9, config=0.0, context=7.8, surfaces=0.6, warmup=12.5, strip_warmup=179.0, context_with_targets=0.0)
+[INFO] [1794710312.989221400] [teleavatar_openpi_interface]: ROS2 subscribers initialized
+[INFO] [1794710312.991036533] [teleavatar_openpi_interface]: ROS2 publishers initialized
+[INFO] [1794710312.991370222] [teleavatar_openpi_interface]: des_q interpolation ON: 45 Hz command -> 200 Hz publish (ramp 22 ms)
+[INFO] [1794710312.991655798] [teleavatar_openpi_interface]: Chassis ON: commands clamped to |vx| <= 0.01 m/s, |vy| <= 0.01 m/s, |wz| <= 0.01 rad/s; zero velocity after 0.3 s without a command
+[INFO] [1794710312.991909564] [teleavatar_openpi_interface]: TeleavatarROS2Interface initialized (waiting for sensor data in background)
+[02:38:33.017] INFO: ROS2 interface object created, waiting for executor to start spinning...
+[02:38:33.017] INFO: ROS2 executor started, waiting for initial sensor data...
+[INFO] [1794710313.018813613] [teleavatar_openpi_interface]: Waiting for initial sensor data...
+[INFO] [1794710315.023012374] [teleavatar_openpi_interface]:   Progress: video=False, joints=['left_arm', 'right_arm']
+[INFO] [1794710317.026482324] [teleavatar_openpi_interface]:   Progress: video=False, joints=['left_arm', 'right_arm']
+[INFO] [1794710319.029949731] [teleavatar_openpi_interface]:   Progress: video=False, joints=['left_arm', 'right_arm']
+[INFO] [1794710321.034215545] [teleavatar_openpi_interface]:   Progress: video=False, joints=['left_arm', 'right_arm']
+[INFO] [1794710323.038180651] [teleavatar_openpi_interface]:   Progress: video=False, joints=['left_arm', 'right_arm']
+[INFO] [1794710325.041170445] [teleavatar_openpi_interface]:   Progress: video=False, joints=['left_arm', 'right_arm']
+[INFO] [1794710327.044872236] [teleavatar_openpi_interface]:   Progress: video=False, joints=['left_arm', 'right_arm']
+[INFO] [1794710329.048484625] [teleavatar_openpi_interface]:   Progress: video=False, joints=['left_arm', 'right_arm']
+[INFO] [1794710331.052609520] [teleavatar_openpi_interface]:   Progress: video=False, joints=['left_arm', 'right_arm']
+[INFO] [1794710333.055614709] [teleavatar_openpi_interface]:   Progress: video=False, joints=['left_arm', 'right_arm']
+[INFO] [1794710335.059902623] [teleavatar_openpi_interface]:   Progress: video=False, joints=['left_arm', 'right_arm']
+[INFO] [1794710337.063716427] [teleavatar_openpi_interface]:   Progress: video=False, joints=['left_arm', 'right_arm']
+[INFO] [1794710339.067671383] [teleavatar_openpi_interface]:   Progress: video=False, joints=['left_arm', 'right_arm']
+[INFO] [1794710341.070896338] [teleavatar_openpi_interface]:   Progress: video=False, joints=['left_arm', 'right_arm']
+[ERROR] [1794710343.074985142] [teleavatar_openpi_interface]: ✗ Timeout waiting for sensor data after 30.0s. Missing: video=True (RTP port 8890), joints=[]
+[INFO] [1794710343.075797910] [teleavatar_openpi_interface]: Zero chassis velocity sent and acknowledged by 1 subscriber(s) (attempt 1)
+[02:39:03.097] INFO: Stopped decoder after 0 frames
+Traceback (most recent call last):
+  File "/app/examples/teleavatar_v2/main.py", line 303, in <module>
+    sys.exit(main(args))
+  File "/app/examples/teleavatar_v2/main.py", line 243, in main
+    environment = _env.TeleavatarEnvironment(
+  File "/app/examples/teleavatar_v2/env.py", line 91, in __init__
+    self._init_ros2()
+  File "/app/examples/teleavatar_v2/env.py", line 174, in _init_ros2
+    self._wait_for_ros2(spin_started)
+  File "/app/examples/teleavatar_v2/env.py", line 207, in _wait_for_ros2
+    raise RuntimeError(
+RuntimeError: Failed to receive initial sensor data. Please check that the RTP video stream and ROS2 joint topics are up:
+  - S100 is pushing the RTP/H265 stream to this machine (default port 8890, payload 96)
+  - GStreamer H265 decode works (gst-inspect-1.0 vah265dec; vainfo; the render node is mapped (--device))
+  - ROS_DOMAIN_ID matches the robot (export ROS_DOMAIN_ID=29) in this shell
+  ros2 topic list
+  ros2 topic echo /left_arm/joint_states --once

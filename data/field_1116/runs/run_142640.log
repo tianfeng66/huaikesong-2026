@@ -1,0 +1,64 @@
+[14:26:41.733] INFO: ============================================================
+[14:26:41.733] INFO: Teleavatar OpenPI Deployment
+[14:26:41.733] INFO: ============================================================
+[14:26:41.733] INFO: Policy server: ws://127.0.0.1:8000
+[14:26:41.733] INFO: Control frequency: 45.0 Hz
+[14:26:41.733] INFO: des_q interp publish: 200.0 Hz (ZOH-staircase fix)
+[14:26:41.733] INFO: Left arm: policy controlled
+[14:26:41.733] INFO: Chassis control: ON (19-dim actions; limits vx 0.01 m/s, vy 0.01 m/s, wz 0.01 rad/s; zero velocity after 0.3 s without a command)
+[14:26:41.733] INFO: Real-Time Chunking: ON (async inference)
+[14:26:41.733] INFO: Prompt: 'Pick up the red sandbag.'
+[14:26:41.733] INFO: ============================================================
+[14:26:41.733] INFO: Waiting for server at ws://127.0.0.1:8000...
+[14:26:41.740] INFO: Connected to policy server. Metadata: {}
+1794752801.743374 [29]     python: selected interface "lo" is not multicast-capable: disabling multicast
+[14:26:41.792] INFO: Starting GStreamer pipeline: udpsrc port=8890 buffer-size=20000000 caps="application/x-rtp,media=video,clock-rate=90000,encoding-name=H265,payload=96" ! queue name=receive_queue max-size-buffers=2048 max-size-bytes=0 max-size-time=0 ! identity name=rtp_probe signal-handoffs=true silent=true ! rtph265depay ! h265parse config-interval=-1 disable-passthrough=true ! video/x-h265,stream-format=byte-stream,alignment=au ! identity name=h265_probe signal-handoffs=true silent=true ! queue name=decode_queue max-size-buffers=16 max-size-bytes=0 max-size-time=0 ! vah265dec name=va_decoder ! video/x-raw(memory:VAMemory),format=NV12  ! queue leaky=downstream max-size-buffers=1 max-size-bytes=0 max-size-time=0 ! appsink name=decoded_frames emit-signals=true max-buffers=1 drop=true sync=false
+[14:26:42.252] INFO: VA frame taker ready (buffers=29.7, config=0.0, context=11.3, surfaces=1.2, warmup=13.8, strip_warmup=315.7, context_with_targets=0.0)
+[INFO] [1794752802.320338848] [teleavatar_openpi_interface]: ROS2 subscribers initialized
+[INFO] [1794752802.323719760] [teleavatar_openpi_interface]: ROS2 publishers initialized
+[INFO] [1794752802.324967821] [teleavatar_openpi_interface]: des_q interpolation ON: 45 Hz command -> 200 Hz publish (ramp 22 ms)
+[INFO] [1794752802.326018071] [teleavatar_openpi_interface]: Chassis ON: commands clamped to |vx| <= 0.01 m/s, |vy| <= 0.01 m/s, |wz| <= 0.01 rad/s; zero velocity after 0.3 s without a command
+[INFO] [1794752802.327063225] [teleavatar_openpi_interface]: TeleavatarROS2Interface initialized (waiting for sensor data in background)
+[14:26:42.397] INFO: ROS2 interface object created, waiting for executor to start spinning...
+[14:26:42.397] INFO: ROS2 executor started, waiting for initial sensor data...
+[INFO] [1794752802.398047769] [teleavatar_openpi_interface]: Waiting for initial sensor data...
+[14:26:43.262] WARNING: The queue before the appsink dropped a decoded frame (overrun 1, before the first frame was handed over)
+[INFO] [1794752803.301495841] [teleavatar_openpi_interface]: ✓ All sensor data received!
+[14:26:43.301] INFO: ROS2 interface initialized successfully with sensor data
+[14:26:43.301] INFO: TeleavatarEnvironment initialized with prompt: 'Pick up the red sandbag.'
+[14:26:43.301] INFO: 
+Starting robot control loop...
+[14:26:43.301] INFO: Press Ctrl+C to stop
+
+[14:26:43.301] INFO: Starting episode...
+[14:26:43.301] INFO: Environment reset called (no-op for Teleavatar)
+[14:26:43.609] INFO: RTC warm start 1/7: 294.9 ms (discarded)
+[14:26:43.751] INFO: RTC warm start 2/7: 142.2 ms (discarded)
+[14:26:43.896] INFO: RTC warm start 3/7: 144.4 ms
+[14:26:44.031] INFO: RTC warm start 4/7: 135.0 ms
+[14:26:44.167] INFO: RTC warm start 5/7: 135.3 ms
+[14:26:44.300] INFO: RTC warm start 6/7: 133.2 ms
+[14:26:44.433] INFO: RTC warm start 7/7: 132.6 ms
+[14:26:44.434] INFO: RTC calibrated: inference_delay=8 steps (178 ms @ 45.0 Hz), execution_horizon=16, chunk=30
+[INFO] [1794752804.437539003] [teleavatar_openpi_interface]: hold_arm: left arm keeps [0.38, 1.16, -0.48, 0.9, 0.23, -0.13, 0.62]
+[INFO] [1794752804.442992344] [teleavatar_openpi_interface]: First des_q command published -- the arm is now being driven
+[14:26:45.273] INFO: camera=head_camera frames=90 rtp_packets=9611 h265_buffers=91 shape=(2720, 1280, 3) fps=44.47 overall_fps=44.47 decode_latency=6.4 ms rtp_seq_gaps=0 queue_overruns=1
+[14:26:46.623] WARNING: The queue before the appsink dropped a decoded frame (overrun 2, 3.359 s after the first frame)
+[14:26:46.863] WARNING: The queue before the appsink dropped a decoded frame (overrun 3, 3.599 s after the first frame)
+[14:26:47.292] INFO: camera=head_camera frames=176 rtp_packets=16003 h265_buffers=179 shape=(2720, 1280, 3) fps=42.60 overall_fps=43.53 decode_latency=5.8 ms rtp_seq_gaps=0 queue_overruns=3
+[14:26:49.295] INFO: camera=head_camera frames=265 rtp_packets=22519 h265_buffers=268 shape=(2720, 1280, 3) fps=44.42 overall_fps=43.83 decode_latency=8.3 ms rtp_seq_gaps=0 queue_overruns=3
+[14:26:51.321] INFO: camera=head_camera frames=354 rtp_packets=29142 h265_buffers=357 shape=(2720, 1280, 3) fps=43.95 overall_fps=43.86 decode_latency=8.0 ms rtp_seq_gaps=0 queue_overruns=3
+[14:26:53.337] INFO: camera=head_camera frames=443 rtp_packets=35738 h265_buffers=446 shape=(2720, 1280, 3) fps=44.13 overall_fps=43.91 decode_latency=7.1 ms rtp_seq_gaps=0 queue_overruns=3
+[14:26:55.341] INFO: camera=head_camera frames=532 rtp_packets=42404 h265_buffers=535 shape=(2720, 1280, 3) fps=44.41 overall_fps=44.00 decode_latency=6.7 ms rtp_seq_gaps=0 queue_overruns=3
+[14:26:57.361] INFO: camera=head_camera frames=621 rtp_packets=49090 h265_buffers=624 shape=(2720, 1280, 3) fps=44.07 overall_fps=44.01 decode_latency=6.6 ms rtp_seq_gaps=0 queue_overruns=3
+[14:26:59.381] INFO: camera=head_camera frames=710 rtp_packets=55735 h265_buffers=713 shape=(2720, 1280, 3) fps=44.04 overall_fps=44.01 decode_latency=5.5 ms rtp_seq_gaps=0 queue_overruns=3
+[14:26:59.440] INFO: Episode completed.
+[14:26:59.440] INFO: Environment reset called (no-op for Teleavatar)
+[INFO] [1794752819.580711287] [teleavatar_openpi_interface]: Zero chassis velocity sent and acknowledged by 1 subscriber(s) (attempt 1)
+[14:26:59.584] WARNING: The queue before the appsink dropped a decoded frame (overrun 4, 16.320 s after the first frame)
+[14:26:59.586] WARNING: The queue before the appsink dropped a decoded frame (overrun 5, 16.322 s after the first frame)
+[14:26:59.587] WARNING: The queue before the appsink dropped a decoded frame (overrun 6, 16.323 s after the first frame)
+[14:26:59.588] WARNING: The queue before the appsink dropped a decoded frame (overrun 7, 16.324 s after the first frame)
+[14:26:59.589] WARNING: The queue before the appsink dropped a decoded frame (overrun 8, 16.325 s after the first frame)
+[14:26:59.635] INFO: Stopped decoder after 715 frames
+[14:26:59.944] INFO: Shutdown complete.
