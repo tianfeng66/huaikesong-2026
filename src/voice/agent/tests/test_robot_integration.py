@@ -390,3 +390,29 @@ def test_strict_shout_stop_requires_xiaob_and_loudness(tmp_path):
     assert is_filler_utterance("那")
     assert is_filler_utterance("嗯")
     assert not is_filler_utterance("把沙包递给我")
+
+
+def test_zhenhuan_easter_egg_corpus_and_validator(tmp_path):
+    from agent.validator import validate
+
+    ui = MockUiState()
+    server, url = start_mock_ui(ui)
+    try:
+        agent, memory, _ = make_agent(tmp_path, url)
+        corpus = [
+            ("你觉得华妃怎么样", "华妃虽跋扈"),
+            ("你怎么看皇后", "皇后表面端庄"),
+            ("逆风如解意下一句", "容易莫摧残"),
+            ("这福气给你要不要", "留给本宫"),
+            ("给怀客松比赛加个油", "拔得头筹"),
+            ("做个自我介绍吧", "住在B70里的甄嬛"),
+            ("翠果打烂她的嘴", "翠果"),
+        ]
+        for user_text, expected_sub in corpus:
+            route, reply = run_utterance(agent, memory, user_text)
+            assert route.skill == "zhenhuan_banter"
+            assert expected_sub in reply.text
+            assert validate(user_text, reply.text) == ""
+        assert ui.calls == []
+    finally:
+        server.shutdown()

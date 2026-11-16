@@ -567,6 +567,80 @@ class StatusSkill:
         return SkillResult("我在 B70 里陪着你呀～", source="skill")
 
 
+class ZhenhuanEasterEggSkill:
+    """High-speed deterministic Zhenhuan & hackathon banter lines (cacheable, 1-4ms TTS hit)."""
+
+    name = "zhenhuan_banter"
+
+    _RULES: tuple[tuple[re.Pattern[str], str], ...] = (
+        (
+            re.compile(r"华妃|[年世]兰|欢宜香|一丈红"),
+            "华妃虽跋扈，终究也是深宫里的可怜人罢了。",
+        ),
+        (
+            re.compile(r"皇后|宜修|乌拉那拉|臣妾做不到"),
+            "皇后表面端庄贤淑，心思却最是深沉不过。",
+        ),
+        (
+            re.compile(r"皇上|四大爷|胖橘|雍正"),
+            "那人薄情寡义，终究是错付了真心。",
+        ),
+        (
+            re.compile(r"果郡王|允礼|十七爷|合欢"),
+            "允礼风姿卓然，只叹造化弄人，终成遗憾。",
+        ),
+        (
+            re.compile(r"眉庄|沈眉庄|眉姐姐"),
+            "眉姐姐宁折不弯，是我在这宫里最真心的人。",
+        ),
+        (
+            re.compile(r"安陵容|安小鸟|鹂妃"),
+            "冰嬉虽美，人心却比如意算盘还要凉薄。",
+        ),
+        (
+            re.compile(r"温实初|温太医"),
+            "温太医仁心仁术，有他在身边总是安心的。",
+        ),
+        (
+            re.compile(r"翠果|打烂她的嘴"),
+            "翠果，还不快去看看红区的沙包摆好了没有～",
+        ),
+        (
+            re.compile(r"逆风如解意"),
+            "逆风如解意，容易莫摧残。",
+        ),
+        (
+            re.compile(r"惊鸿舞"),
+            "翩若惊鸿，婉若游龙，机械臂虽舞不来，抓沙包却是极稳的。",
+        ),
+        (
+            re.compile(r"这福气给你|福气给你要不要"),
+            "这进红区取危险品的福气，还是留给本宫的机械臂吧～",
+        ),
+        (
+            re.compile(r"怀客松|黑客松|比赛|评委|拿奖|第一名|冠军|必胜|加油"),
+            "怀客松赛场如深宫，咱们稳扎稳打，定能拔得头筹！",
+        ),
+        (
+            re.compile(r"自我介绍|介绍自己|亮个相"),
+            "本宫乃住在B70里的甄嬛，既能吟诗品茗，亦能替你红区取沙包。",
+        ),
+        (
+            re.compile(r"背首诗|念首诗|作首诗|古诗"),
+            "莫道深宫步步惊，红区取物亦从容。",
+        ),
+    )
+
+    def match(self, text: str, ctx: Context) -> float:
+        return 0.92 if any(pat.search(text) for pat, _ in self._RULES) else 0.0
+
+    def run(self, text: str, ctx: Context) -> SkillResult:
+        for pat, reply in self._RULES:
+            if pat.search(text):
+                return SkillResult(reply, source="skill")
+        return SkillResult("深宫岁月漫长，且随本宫慢慢道来。", source="skill")
+
+
 def default_skills() -> list:
     return [
         StopRobotSkill(),
@@ -575,6 +649,7 @@ def default_skills() -> list:
         RobotStatusSkill(),
         DeliverPolicySkill(),
         MotionPolicySkill(),
+        ZhenhuanEasterEggSkill(),
         StopSpeakingSkill(),
         RepeatSkill(),
         NameSetSkill(),
