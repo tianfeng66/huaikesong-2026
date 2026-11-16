@@ -50,6 +50,7 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:42
 <div class="tile">模型服务<b id="s_server">—</b></div><div class="tile">客户端（连机器人）<b id="s_client">—</b></div>
 <div class="tile">视频接收程序<b id="s_video">—</b><span class="mut">运行「看沙包」或「模型抓取」时才会有</span></div><div class="tile">当前执行<b id="s_job">空闲</b></div></div></div>
 <div class="card"><h2>上机流程（从上到下）</h2><div class="steps">
+<div class="step" style="border:2px solid #16a34a"><div class="n">✓</div><div class="d"><b>开场自检</b><span class="mut">每次开跑前点一下，约 10 秒。只检查，不让机器人动。结果看右边日志：全是 OK 再开始；有 BAD 的按提示处理。</span></div><button onclick="run('selfcheck')" style="font-weight:700">自检</button></div>
 <div class="step"><div class="n">1</div><div class="d"><b>启动客户端</b><span class="mut">连上机器人。机器人需已切到 API 模式。</span></div><button onclick="run('start')">启动</button><button onclick="run('stopclient')">关闭</button></div>
 <div class="step"><div class="n">2</div><div class="d"><b>上机前检查</b><span class="mut">关节数据约 200 条/秒；两臂发布者都是 1；底盘通道 RELIABLE。</span></div><button onclick="run('check')">检查</button></div>
 <div class="step"><div class="n">3</div><div class="d"><b>回放昨晚动作（半速，不用模型）</b><span class="mut">手臂动了，说明 B70 能控制机器人。</span></div><button class="move" onclick="move('replay')">回放</button></div>

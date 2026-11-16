@@ -24,6 +24,7 @@ CMDS = {  # name -> (argv builder, moves robot?, label)
     "check": (lambda a: [ADAM, "check"], False, "上机前检查"),
     "savedown": (lambda a: [ADAM, "savedown"], False, "记住放下位"),
     "link": (lambda a: [ADAM, "link"], False, "检查连接"),
+    "selfcheck": (lambda a: ["/usr/bin/python3", "/root/adam-data/ui/selfcheck.py"], False, "开场自检（不动机器人）"),
     "teach": (lambda a: [ADAM, "teach"], False, "手柄记录桌前读数（按 X 记录，不动）"),
     "servo": (lambda a: [ADAM, "servo"], False, "视觉微调（预览，不动）"),
     "servoact": (lambda a: [ADAM, "servo", "act"], True, "视觉微调（真动）"),
@@ -215,6 +216,7 @@ VOICE_INTENTS = [   # (keywords, command, arg, spoken name, moves?)
     (("巡航", "走一圈", "底盘测试"), "cruise", "1", "底盘巡航", True),
     (("放下手臂", "手臂放下", "放下手", "收手"), "pose", "down", "手臂完全放下", True),
     (("抬手", "举手", "起始姿态", "准备姿态"), "pose", "right", "抬手到起始姿态", True),
+    (("自检", "开场检查", "检查一下系统", "系统检查", "体检"), "selfcheck", None, "开场自检", False),
     (("检查连接", "连接状态", "设备状态", "在线吗"), "link", None, "检查连接", False),
 ]
 VOICE_STOP = ("停", "别动", "急停", "站住", "取消任务")

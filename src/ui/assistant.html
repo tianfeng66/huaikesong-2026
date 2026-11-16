@@ -127,7 +127,7 @@ body.fs .ph{width:96px;font-size:17px}body.fs .nd{width:50px;height:50px;font-si
 <div id="deck" style="display:none;position:fixed;inset:0;z-index:50;background:#0a1322"><iframe id="deckf" style="width:100%;height:100%;border:0" allow="autoplay; fullscreen"></iframe><button onclick="deck(false)" style="position:fixed;left:14px;bottom:14px;z-index:51;border:1px solid var(--line);background:rgba(24,40,64,.92);color:var(--ink);border-radius:999px;padding:8px 16px;font:inherit;font-size:16px;cursor:pointer">✕ 回到 Adam</button></div>
 <script>
 const $=id=>document.getElementById(id);let KEY=sessionStorage.getItem('k')||localStorage.getItem('adam_k')||'',WHO=sessionStorage.getItem('w')||'助手';
-const CAPS=[['介绍项目','讲讲我们做了什么'],['看演示','播放两段真机视频'],['取沙包','去红区取沙包，送到绿区'],['巡航','只走一圈底盘，不抓'],['抬手','手臂到起始姿态'],['放下手臂','手臂自然垂下'],['检查连接','看设备在不在线']];const ASK=['任务是什么','解决什么问题','技术方案','创新点','用的什么模型','数据怎么来的','测试结果','有什么不足','怎么保证安全','能用在哪'];
+const CAPS=[['介绍项目','讲讲我们做了什么'],['看演示','播放两段真机视频'],['取沙包','去红区取沙包，送到绿区'],['巡航','只走一圈底盘，不抓'],['抬手','手臂到起始姿态'],['放下手臂','手臂自然垂下'],['自检','开场前检查一遍，不动机器人'],['检查连接','看设备在不在线']];const ASK=['任务是什么','解决什么问题','技术方案','创新点','用的什么模型','数据怎么来的','测试结果','有什么不足','怎么保证安全','能用在哪'];
 async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{'X-Key':KEY,'Content-Type':'application/json'},body:b?JSON.stringify(Object.assign({who:WHO},b)):undefined});if(r.status==401)throw new Error('auth');return r.json()}
 async function enter(){KEY=$('key').value.trim();try{await api('/api/state');sessionStorage.setItem('k',KEY);start()}catch(e){$('gerr').textContent='口令不对'}}
 let curAudio=null;
